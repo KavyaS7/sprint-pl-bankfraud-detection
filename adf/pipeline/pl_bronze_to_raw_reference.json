@@ -58,7 +58,10 @@
 					},
 					"sink": {
 						"type": "AzureSqlSink",
-						"preCopyScript": "@concat('DELETE FROM raw.Customers WHERE source_file = ''reference/',pipeline().parameters.p_customer_file,''';')",
+						"preCopyScript": {
+							"value": "@concat('DELETE FROM raw.Customers WHERE source_file = ''reference/',pipeline().parameters.p_customer_file,''';')",
+							"type": "Expression"
+						},
 						"writeBehavior": "insert",
 						"sqlWriterUseTableLock": false,
 						"disableMetricsCollection": false
@@ -236,6 +239,195 @@
 						"parameters": {
 							"p_schema": "raw",
 							"p_table": "Customers"
+						}
+					}
+				]
+			},
+			{
+				"name": "Copy_ExchangeRates_To_RAW",
+				"type": "Copy",
+				"dependsOn": [
+					{
+						"activity": "Copy_customers_To_RAW",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "DelimitedTextSource",
+						"additionalColumns": [
+							{
+								"name": "rate_month",
+								"value": {
+									"value": "@pipeline().parameters.p_rate_month",
+									"type": "Expression"
+								}
+							},
+							{
+								"name": "source_file",
+								"value": {
+									"value": "@concat('reference/',pipeline().parameters.p_fx_file)",
+									"type": "Expression"
+								}
+							},
+							{
+								"name": "batch_id",
+								"value": {
+									"value": "@concat('REF_',formatDateTime(pipeline().parameters.p_run_date,'yyyyMMdd'))",
+									"type": "Expression"
+								}
+							},
+							{
+								"name": "pipeline_run_id",
+								"value": {
+									"value": "@pipeline().RunId",
+									"type": "Expression"
+								}
+							},
+							{
+								"name": "ingestion_date",
+								"value": {
+									"value": "@pipeline().parameters.p_run_date",
+									"type": "Expression"
+								}
+							}
+						],
+						"storeSettings": {
+							"type": "AzureBlobFSReadSettings",
+							"recursive": true,
+							"enablePartitionDiscovery": false
+						},
+						"formatSettings": {
+							"type": "DelimitedTextReadSettings"
+						}
+					},
+					"sink": {
+						"type": "AzureSqlSink",
+						"writeBehavior": "insert",
+						"sqlWriterUseTableLock": false
+					},
+					"enableStaging": false,
+					"translator": {
+						"type": "TabularTranslator",
+						"mappings": [
+							{
+								"source": {
+									"name": "currency",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "currency",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "inr_per_unit",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "inr_per_unit",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "rate_month",
+									"type": "String"
+								},
+								"sink": {
+									"name": "rate_month",
+									"type": "Date",
+									"physicalType": "date"
+								}
+							},
+							{
+								"source": {
+									"name": "source_file",
+									"type": "String"
+								},
+								"sink": {
+									"name": "source_file",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "batch_id",
+									"type": "String"
+								},
+								"sink": {
+									"name": "batch_id",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "pipeline_run_id",
+									"type": "String"
+								},
+								"sink": {
+									"name": "pipeline_run_id",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "ingestion_date",
+									"type": "String"
+								},
+								"sink": {
+									"name": "ingestion_date",
+									"type": "Date",
+									"physicalType": "date"
+								}
+							}
+						],
+						"typeConversion": true,
+						"typeConversionSettings": {
+							"allowDataTruncation": true,
+							"treatBooleanAsNumber": false
+						}
+					}
+				},
+				"inputs": [
+					{
+						"referenceName": "ds_adls_csv",
+						"type": "DatasetReference",
+						"parameters": {
+							"p_container": "bronze",
+							"p_directory": "reference",
+							"p_filename": {
+								"value": "@pipeline().parameters.p_fx_file",
+								"type": "Expression"
+							}
+						}
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "ds_azure_sql_dynamic",
+						"type": "DatasetReference",
+						"parameters": {
+							"p_schema": "raw",
+							"p_table": "ExchangeRates"
 						}
 					}
 				]
