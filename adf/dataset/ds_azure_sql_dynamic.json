@@ -7,10 +7,12 @@
 		},
 		"parameters": {
 			"p_schema": {
-				"type": "string"
+				"type": "string",
+				"defaultValue": "raw"
 			},
 			"p_table": {
-				"type": "string"
+				"type": "string",
+				"defaultValue": "Transactions"
 			}
 		},
 		"annotations": [],

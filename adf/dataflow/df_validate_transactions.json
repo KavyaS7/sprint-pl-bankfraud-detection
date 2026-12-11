@@ -1,0 +1,74 @@
+{
+	"name": "df_validate_transactions",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_azure_sql_dynamic",
+						"type": "DatasetReference"
+					},
+					"name": "srcRawTransactions"
+				}
+			],
+			"sinks": [],
+			"transformations": [
+				{
+					"name": "drvStandardize"
+				},
+				{
+					"name": "drvValidationFlags"
+				}
+			],
+			"scriptLines": [
+				"parameters{",
+				"     p_run_date as string ('2026-11-15'),",
+				"     p_validation_run_id as string ('DEBUG_RUN')",
+				"}",
+				"source(output(",
+				"          raw_id as long,",
+				"          transaction_id as string,",
+				"          customer_id as string,",
+				"          txn_timestamp as string,",
+				"          amount as string,",
+				"          currency as string,",
+				"          channel as string,",
+				"          merchant_category as string,",
+				"          merchant_id as string,",
+				"          country_code as string,",
+				"          city as string,",
+				"          device_id as string,",
+				"          transaction_status as string,",
+				"          source_file as string,",
+				"          batch_id as string,",
+				"          pipeline_run_id as string,",
+				"          ingestion_date as date,",
+				"          ingestion_timestamp as timestamp",
+				"     ),",
+				"     allowSchemaDrift: false,",
+				"     validateSchema: true,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     query: (concat('SELECT * FROM raw.Transactions WHERE ingestion_date = ',\"'\",$p_run_date,\"'\")),",
+				"     format: 'query') ~> srcRawTransactions",
+				"srcRawTransactions derive(clean_transaction_id = upper(trim(transaction_id)),",
+				"          clean_customer_id = upper(trim(customer_id)),",
+				"          clean_amount = trim(amount),",
+				"          clean_timestamp = trim(txn_timestamp),",
+				"          clean_currency = upper(trim(currency)),",
+				"          clean_country_code = upper(trim(country_code)),",
+				"          clean_channel = upper(trim(channel)),",
+				"          clean_status = upper(trim(transaction_status))) ~> drvStandardize",
+				"drvStandardize derive({valid_transaction_id  } = !isNull(clean_transaction_id) && length(clean_transaction_id) > 0,",
+				"          valid_amount_type = !isNull(toDecimal(clean_amount, 18, 2)),",
+				"          valid_amount_range = iif(     isNull(toDecimal(clean_amount, 18, 2)),     false(),     toDecimal(clean_amount, 18, 2) > 0 ),",
+				"          valid_timestamp = iif(     isNull(clean_timestamp),     false(),     isTimestamp(         clean_timestamp,         'yyyy-MM-dd HH:mm:ss'     ) ),",
+				"          valid_currency = iif(     isNull(clean_currency),     false(),     regexMatch(clean_currency, '^[A-Z]{3}$') ),",
+				"          valid_country_code = iif(     isNull(clean_country_code),     false(),     regexMatch(clean_country_code, '^[A-Z]{2}$') ),",
+				"          valid_channel = !isNull(clean_channel) && length(clean_channel) > 0,",
+				"          valid_status = iif(     isNull(clean_status),     false(),     in(         ['SUCCESS','FAILED','PENDING','BLOCKED'],         clean_status     ) ),",
+				"          valid_customer_id = !isNull(clean_customer_id) && length(clean_customer_id) > 0) ~> drvValidationFlags"
+			]
+		}
+	}
+}
