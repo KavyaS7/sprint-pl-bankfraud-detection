@@ -93,6 +93,124 @@
 			"dependsOn": []
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/ds_Sql_rejected_transactions')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "rejection_id",
+						"type": "bigint",
+						"precision": 19
+					},
+					{
+						"name": "raw_id",
+						"type": "bigint",
+						"precision": 19
+					},
+					{
+						"name": "transaction_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "customer_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "txn_timestamp",
+						"type": "nvarchar"
+					},
+					{
+						"name": "amount",
+						"type": "nvarchar"
+					},
+					{
+						"name": "currency",
+						"type": "nvarchar"
+					},
+					{
+						"name": "channel",
+						"type": "nvarchar"
+					},
+					{
+						"name": "merchant_category",
+						"type": "nvarchar"
+					},
+					{
+						"name": "merchant_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "country_code",
+						"type": "nvarchar"
+					},
+					{
+						"name": "city",
+						"type": "nvarchar"
+					},
+					{
+						"name": "device_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "transaction_status",
+						"type": "nvarchar"
+					},
+					{
+						"name": "error_code",
+						"type": "nvarchar"
+					},
+					{
+						"name": "error_message",
+						"type": "nvarchar"
+					},
+					{
+						"name": "source_file",
+						"type": "nvarchar"
+					},
+					{
+						"name": "batch_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "pipeline_run_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "validation_run_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "ingestion_date",
+						"type": "date"
+					},
+					{
+						"name": "ingestion_timestamp",
+						"type": "datetime2",
+						"scale": 7
+					},
+					{
+						"name": "rejection_timestamp",
+						"type": "datetime2",
+						"scale": 7
+					}
+				],
+				"typeProperties": {
+					"schema": "audit",
+					"table": "RejectedTransactions"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_azure_sql')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ds_adls_csv')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -177,10 +295,12 @@
 				},
 				"parameters": {
 					"p_schema": {
-						"type": "string"
+						"type": "string",
+						"defaultValue": "raw"
 					},
 					"p_table": {
-						"type": "string"
+						"type": "string",
+						"defaultValue": "Transactions"
 					}
 				},
 				"annotations": [],
@@ -272,6 +392,605 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/ls_blob_source')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_sql_raw_transactions')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": "raw",
+					"table": "Transactions"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_azure_sql')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_sql_stg_transactions')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "stg_id",
+						"type": "bigint",
+						"precision": 19
+					},
+					{
+						"name": "raw_id",
+						"type": "bigint",
+						"precision": 19
+					},
+					{
+						"name": "transaction_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "customer_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "txn_timestamp",
+						"type": "datetime2",
+						"scale": 7
+					},
+					{
+						"name": "amount",
+						"type": "decimal",
+						"precision": 18,
+						"scale": 2
+					},
+					{
+						"name": "currency",
+						"type": "varchar"
+					},
+					{
+						"name": "channel",
+						"type": "nvarchar"
+					},
+					{
+						"name": "merchant_category",
+						"type": "nvarchar"
+					},
+					{
+						"name": "merchant_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "country_code",
+						"type": "varchar"
+					},
+					{
+						"name": "city",
+						"type": "nvarchar"
+					},
+					{
+						"name": "device_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "transaction_status",
+						"type": "nvarchar"
+					},
+					{
+						"name": "source_file",
+						"type": "nvarchar"
+					},
+					{
+						"name": "batch_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "pipeline_run_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "validation_run_id",
+						"type": "nvarchar"
+					},
+					{
+						"name": "ingestion_date",
+						"type": "date"
+					},
+					{
+						"name": "ingestion_timestamp",
+						"type": "datetime2",
+						"scale": 7
+					},
+					{
+						"name": "validation_timestamp",
+						"type": "datetime2",
+						"scale": 7
+					}
+				],
+				"typeProperties": {
+					"schema": "stg",
+					"table": "Transactions"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_azure_sql')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_bronze_to_raw_reference')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Copy_customers_To_RAW",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "DelimitedTextSource",
+								"additionalColumns": [
+									{
+										"name": "sourec_file",
+										"value": {
+											"value": "@concat('reference/',pipeline().parameters.p_customer_file)",
+											"type": "Expression"
+										}
+									},
+									{
+										"name": "batch_id",
+										"value": {
+											"value": "@concat('REF_',formatDateTime(pipeline().parameters.p_run_date,'yyyyMMdd'))",
+											"type": "Expression"
+										}
+									},
+									{
+										"name": "pipeline_run_id",
+										"value": {
+											"value": "@pipeline().RunId",
+											"type": "Expression"
+										}
+									},
+									{
+										"name": "ingestion_date",
+										"value": {
+											"value": "@pipeline().parameters.p_run_date",
+											"type": "Expression"
+										}
+									}
+								],
+								"storeSettings": {
+									"type": "AzureBlobFSReadSettings",
+									"recursive": true,
+									"enablePartitionDiscovery": false
+								},
+								"formatSettings": {
+									"type": "DelimitedTextReadSettings"
+								}
+							},
+							"sink": {
+								"type": "AzureSqlSink",
+								"preCopyScript": {
+									"value": "@concat('DELETE FROM raw.Customers WHERE source_file = ''reference/',pipeline().parameters.p_customer_file,''';')",
+									"type": "Expression"
+								},
+								"writeBehavior": "insert",
+								"sqlWriterUseTableLock": false,
+								"disableMetricsCollection": false
+							},
+							"enableStaging": false,
+							"translator": {
+								"type": "TabularTranslator",
+								"mappings": [
+									{
+										"source": {
+											"name": "customer_id",
+											"type": "String",
+											"physicalType": "String"
+										},
+										"sink": {
+											"name": "customer_id",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "customer_name",
+											"type": "String",
+											"physicalType": "String"
+										},
+										"sink": {
+											"name": "customer_name",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "segment",
+											"type": "String",
+											"physicalType": "String"
+										},
+										"sink": {
+											"name": "segment",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "home_city",
+											"type": "String",
+											"physicalType": "String"
+										},
+										"sink": {
+											"name": "home_city",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "home_state",
+											"type": "String",
+											"physicalType": "String"
+										},
+										"sink": {
+											"name": "home_state",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "account_open_date",
+											"type": "String",
+											"physicalType": "String"
+										},
+										"sink": {
+											"name": "account_open_date",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "kyc_status",
+											"type": "String",
+											"physicalType": "String"
+										},
+										"sink": {
+											"name": "kyc_status",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "risk_rating",
+											"type": "String",
+											"physicalType": "String"
+										},
+										"sink": {
+											"name": "risk_rating",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "sourec_file",
+											"type": "String"
+										},
+										"sink": {
+											"name": "source_file",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "batch_id",
+											"type": "String"
+										},
+										"sink": {
+											"name": "batch_id",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "pipeline_run_id",
+											"type": "String"
+										},
+										"sink": {
+											"name": "pipeline_run_id",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "ingestion_date",
+											"type": "String"
+										},
+										"sink": {
+											"name": "ingestion_date",
+											"type": "Date",
+											"physicalType": "date"
+										}
+									}
+								],
+								"typeConversion": true,
+								"typeConversionSettings": {
+									"allowDataTruncation": true,
+									"treatBooleanAsNumber": false
+								}
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "ds_adls_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"p_container": "bronze",
+									"p_directory": "reference",
+									"p_filename": {
+										"value": "@pipeline().parameters.p_customer_file",
+										"type": "Expression"
+									}
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "ds_azure_sql_dynamic",
+								"type": "DatasetReference",
+								"parameters": {
+									"p_schema": "raw",
+									"p_table": "Customers"
+								}
+							}
+						]
+					},
+					{
+						"name": "Copy_ExchangeRates_To_RAW",
+						"type": "Copy",
+						"dependsOn": [
+							{
+								"activity": "Copy_customers_To_RAW",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "DelimitedTextSource",
+								"additionalColumns": [
+									{
+										"name": "rate_month",
+										"value": {
+											"value": "@pipeline().parameters.p_rate_month",
+											"type": "Expression"
+										}
+									},
+									{
+										"name": "source_file",
+										"value": {
+											"value": "@concat('reference/',pipeline().parameters.p_fx_file)",
+											"type": "Expression"
+										}
+									},
+									{
+										"name": "batch_id",
+										"value": {
+											"value": "@concat('REF_',formatDateTime(pipeline().parameters.p_run_date,'yyyyMMdd'))",
+											"type": "Expression"
+										}
+									},
+									{
+										"name": "pipeline_run_id",
+										"value": {
+											"value": "@pipeline().RunId",
+											"type": "Expression"
+										}
+									},
+									{
+										"name": "ingestion_date",
+										"value": {
+											"value": "@pipeline().parameters.p_run_date",
+											"type": "Expression"
+										}
+									}
+								],
+								"storeSettings": {
+									"type": "AzureBlobFSReadSettings",
+									"recursive": true,
+									"enablePartitionDiscovery": false
+								},
+								"formatSettings": {
+									"type": "DelimitedTextReadSettings"
+								}
+							},
+							"sink": {
+								"type": "AzureSqlSink",
+								"writeBehavior": "insert",
+								"sqlWriterUseTableLock": false
+							},
+							"enableStaging": false,
+							"translator": {
+								"type": "TabularTranslator",
+								"mappings": [
+									{
+										"source": {
+											"name": "currency",
+											"type": "String",
+											"physicalType": "String"
+										},
+										"sink": {
+											"name": "currency",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "inr_per_unit",
+											"type": "String",
+											"physicalType": "String"
+										},
+										"sink": {
+											"name": "inr_per_unit",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "rate_month",
+											"type": "String"
+										},
+										"sink": {
+											"name": "rate_month",
+											"type": "Date",
+											"physicalType": "date"
+										}
+									},
+									{
+										"source": {
+											"name": "source_file",
+											"type": "String"
+										},
+										"sink": {
+											"name": "source_file",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "batch_id",
+											"type": "String"
+										},
+										"sink": {
+											"name": "batch_id",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "pipeline_run_id",
+											"type": "String"
+										},
+										"sink": {
+											"name": "pipeline_run_id",
+											"type": "String",
+											"physicalType": "nvarchar"
+										}
+									},
+									{
+										"source": {
+											"name": "ingestion_date",
+											"type": "String"
+										},
+										"sink": {
+											"name": "ingestion_date",
+											"type": "Date",
+											"physicalType": "date"
+										}
+									}
+								],
+								"typeConversion": true,
+								"typeConversionSettings": {
+									"allowDataTruncation": true,
+									"treatBooleanAsNumber": false
+								}
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "ds_adls_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"p_container": "bronze",
+									"p_directory": "reference",
+									"p_filename": {
+										"value": "@pipeline().parameters.p_fx_file",
+										"type": "Expression"
+									}
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "ds_azure_sql_dynamic",
+								"type": "DatasetReference",
+								"parameters": {
+									"p_schema": "raw",
+									"p_table": "ExchangeRates"
+								}
+							}
+						]
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"p_run_date": {
+						"type": "string",
+						"defaultValue": "2026-11-15"
+					},
+					"p_customer_file": {
+						"type": "string",
+						"defaultValue": "customers.csv"
+					},
+					"p_fx_file": {
+						"type": "string",
+						"defaultValue": "fx_rates_2026-11.csv"
+					},
+					"p_rate_month": {
+						"type": "string",
+						"defaultValue": "2026-11-01"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_adls_csv')]",
+				"[concat(variables('factoryId'), '/datasets/ds_azure_sql_dynamic')]"
 			]
 		},
 		{
@@ -997,6 +1716,299 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/df_validate_transactions')]",
+			"type": "Microsoft.DataFactory/factories/dataflows",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"type": "MappingDataFlow",
+				"typeProperties": {
+					"sources": [
+						{
+							"dataset": {
+								"referenceName": "ds_azure_sql_dynamic",
+								"type": "DatasetReference"
+							},
+							"name": "srcRawTransactions"
+						}
+					],
+					"sinks": [
+						{
+							"dataset": {
+								"referenceName": "ds_sql_stg_transactions",
+								"type": "DatasetReference"
+							},
+							"name": "snkValidTransactions",
+							"rejectedDataLinkedService": {
+								"referenceName": "ls_adls_lake",
+								"type": "LinkedServiceReference"
+							}
+						},
+						{
+							"dataset": {
+								"referenceName": "ds_Sql_rejected_transactions",
+								"type": "DatasetReference"
+							},
+							"name": "snkRejectTransactions",
+							"rejectedDataLinkedService": {
+								"referenceName": "ls_adls_lake",
+								"type": "LinkedServiceReference"
+							}
+						}
+					],
+					"transformations": [
+						{
+							"name": "drvStandardize"
+						},
+						{
+							"name": "drvValidationFlags"
+						},
+						{
+							"name": "drvOverallValidation"
+						},
+						{
+							"name": "astTransactionValidation"
+						},
+						{
+							"name": "drvErrorDetails"
+						},
+						{
+							"name": "splValidInvalid"
+						},
+						{
+							"name": "drvConvertTypes"
+						},
+						{
+							"name": "drvRejectedDetails"
+						}
+					],
+					"scriptLines": [
+						"parameters{",
+						"     p_run_date as string ('2026-11-15'),",
+						"     p_validation_run_id as string ('DEBUG_RUN')",
+						"}",
+						"source(output(",
+						"          raw_id as long,",
+						"          transaction_id as string,",
+						"          customer_id as string,",
+						"          txn_timestamp as string,",
+						"          amount as string,",
+						"          currency as string,",
+						"          channel as string,",
+						"          merchant_category as string,",
+						"          merchant_id as string,",
+						"          country_code as string,",
+						"          city as string,",
+						"          device_id as string,",
+						"          transaction_status as string,",
+						"          source_file as string,",
+						"          batch_id as string,",
+						"          pipeline_run_id as string,",
+						"          ingestion_date as date,",
+						"          ingestion_timestamp as timestamp",
+						"     ),",
+						"     allowSchemaDrift: false,",
+						"     validateSchema: true,",
+						"     isolationLevel: 'READ_UNCOMMITTED',",
+						"     query: (concat('SELECT * FROM raw.Transactions WHERE ingestion_date = ',\"'\",$p_run_date,\"'\")),",
+						"     format: 'query') ~> srcRawTransactions",
+						"srcRawTransactions derive(clean_transaction_id = upper(trim(transaction_id)),",
+						"          clean_customer_id = upper(trim(customer_id)),",
+						"          clean_amount = trim(amount),",
+						"          clean_timestamp = trim(txn_timestamp),",
+						"          clean_currency = upper(trim(currency)),",
+						"          clean_country_code = upper(trim(country_code)),",
+						"          clean_channel = upper(trim(channel)),",
+						"          clean_status = upper(trim(transaction_status))) ~> drvStandardize",
+						"drvStandardize derive(valid_transaction_id = !isNull(clean_transaction_id) && length(clean_transaction_id) > 0,",
+						"          valid_customer_id = !isNull(clean_customer_id) && length(clean_customer_id) > 0,",
+						"          valid_amount_type = !isNull(toDecimal(clean_amount, 18, 2)),",
+						"          valid_amount_range = iif(isNull(toDecimal(clean_amount, 18, 2)),false(),toDecimal(clean_amount, 18, 2) > 0 ),",
+						"          valid_timestamp = iif(isNull(clean_timestamp),false(),isTimestamp(clean_timestamp,'yyyy-MM-dd HH:mm:ss') ),",
+						"          valid_currency = iif(isNull(clean_currency),false(),regexMatch(clean_currency, '^[A-Z]{3}$') ),",
+						"          valid_country_code = iif(isNull(clean_country_code),false(),regexMatch(clean_country_code, '^[A-Z]{2}$') ),",
+						"          valid_channel = !isNull(clean_channel) && length(clean_channel) > 0,",
+						"          valid_status = iif(isNull(clean_status),false(),in(['SUCCESS','FAILED','REVERSED','BLOCKED'],clean_status))) ~> drvValidationFlags",
+						"drvValidationFlags derive(is_valid_record = coalesce(valid_transaction_id, false()) &&\r",
+						"coalesce(valid_customer_id, false()) &&\r",
+						"coalesce(valid_amount_type, false()) &&\r",
+						"coalesce(valid_amount_range, false()) &&\r",
+						"coalesce(valid_timestamp, false()) &&\r",
+						"coalesce(valid_currency, false()) &&\r",
+						"coalesce(valid_country_code, false()) &&\r",
+						"coalesce(valid_channel, false()) &&\r",
+						"coalesce(valid_status, false())) ~> drvOverallValidation",
+						"drvOverallValidation assert(expectTrue(coalesce(valid_transaction_id, false()), false, 'DQ001', null, 'transaction id is missing or empty'),",
+						"     expectTrue(coalesce(valid_customer_id, false()), false, 'DQ002', null, 'customer id is missing or empty'),",
+						"     expectTrue(coalesce(valid_amount_type, false()), false, 'DQ003', null, 'amount is missing or cannot be converted into decimal'),",
+						"     expectTrue(coalesce(valid_amount_range, false()), false, 'DQ004', null, 'amount must be greater than zero'),",
+						"     expectTrue(coalesce(valid_timestamp, false()), false, 'DQ005', null, 'transaction timestamp is invalid'),",
+						"     expectTrue(coalesce(valid_currency, false()), false, 'DQ006', null, 'currency must contain three letters'),",
+						"     expectTrue(coalesce(valid_country_code, false()), false, 'DQ007', null, 'country code must contain 2 letters'),",
+						"     expectTrue(coalesce(valid_channel, false()), false, 'DQ008', null, 'transaction channel is missing'),",
+						"     expectTrue(coalesce(valid_status, false()), false, 'DQ009', null, 'transaction status is invalid')) ~> astTransactionValidation",
+						"astTransactionValidation derive(has_validation_error = isError(),",
+						"          error_code = concat(iif(hasError('DQ001'), 'DQ001;', ''),iif(hasError('DQ002'), 'DQ002;', ''),iif(hasError('DQ003'), 'DQ003;', ''),iif(hasError('DQ004'), 'DQ004;', ''),iif(hasError('DQ005'), 'DQ005;', ''),iif(hasError('DQ006'), 'DQ006;', ''),iif(hasError('DQ007'), 'DQ007;', ''),iif(hasError('DQ008'), 'DQ008;', ''),iif(hasError('DQ009'), 'DQ009;', '') ),",
+						"          error_message = concat(iif(hasError('DQ001'), 'Missing transaction ID; ', ''),iif(hasError('DQ002'), 'Missing customer ID; ', ''), iif(hasError('DQ003'), 'Invalid amount; ', ''),iif(hasError('DQ004'), 'Amount must be positive; ', ''),iif(hasError('DQ005'), 'Invalid timestamp; ', ''),iif(hasError('DQ006'), 'Invalid currency format; ', ''),iif(hasError('DQ007'), 'Invalid country code; ', ''),iif(hasError('DQ008'), 'Missing transaction channel; ', ''),iif(hasError('DQ009'), 'Invalid transaction status; ', '') ),",
+						"          validation_run_id = $p_validation_run_id) ~> drvErrorDetails",
+						"drvErrorDetails split(coalesce(is_valid_record, false()) && !coalesce(has_validation_error, true()),",
+						"     disjoint: false) ~> splValidInvalid@(ValidRecords, RejectedRecords)",
+						"splValidInvalid@ValidRecords derive(transaction_id = clean_transaction_id,",
+						"          customer_id = clean_customer_id,",
+						"          amount = toDecimal(clean_amount,18,2),",
+						"          txn_timestamp = toTimestamp(clean_timestamp, 'yyyy-MM-dd HH:mm:ss'),",
+						"          currency = clean_currency,",
+						"          country_code = clean_country_code,",
+						"          channel = clean_channel,",
+						"          transaction_status = clean_status,",
+						"          merchant_category = upper(trim(merchant_category)),",
+						"          city = trim(city),",
+						"          device_id = trim(device_id)) ~> drvConvertTypes",
+						"splValidInvalid@RejectedRecords derive(rejection_timestamp = currentUTC(),",
+						"          rejection_stage = 'ADF_DATA_VALIDATION') ~> drvRejectedDetails",
+						"drvConvertTypes sink(allowSchemaDrift: false,",
+						"     validateSchema: true,",
+						"     input(",
+						"          stg_id as long,",
+						"          raw_id as long,",
+						"          transaction_id as string,",
+						"          customer_id as string,",
+						"          txn_timestamp as timestamp,",
+						"          amount as decimal(18,2),",
+						"          currency as string,",
+						"          channel as string,",
+						"          merchant_category as string,",
+						"          merchant_id as string,",
+						"          country_code as string,",
+						"          city as string,",
+						"          device_id as string,",
+						"          transaction_status as string,",
+						"          source_file as string,",
+						"          batch_id as string,",
+						"          pipeline_run_id as string,",
+						"          validation_run_id as string,",
+						"          ingestion_date as date,",
+						"          ingestion_timestamp as timestamp,",
+						"          validation_timestamp as timestamp",
+						"     ),",
+						"     deletable:false,",
+						"     insertable:true,",
+						"     updateable:false,",
+						"     upsertable:false,",
+						"     format: 'table',",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true,",
+						"     errorHandlingOption: 'stopOnFirstError',",
+						"     mapColumn(",
+						"          raw_id,",
+						"          transaction_id,",
+						"          customer_id,",
+						"          txn_timestamp,",
+						"          amount,",
+						"          currency,",
+						"          channel,",
+						"          merchant_category,",
+						"          merchant_id,",
+						"          country_code,",
+						"          city,",
+						"          device_id,",
+						"          transaction_status,",
+						"          source_file,",
+						"          batch_id,",
+						"          pipeline_run_id,",
+						"          ingestion_date,",
+						"          ingestion_timestamp,",
+						"          clean_transaction_id,",
+						"          clean_customer_id,",
+						"          clean_amount,",
+						"          clean_timestamp,",
+						"          clean_currency,",
+						"          clean_country_code,",
+						"          clean_channel,",
+						"          clean_status,",
+						"          valid_transaction_id,",
+						"          valid_customer_id,",
+						"          valid_amount_type,",
+						"          valid_amount_range,",
+						"          valid_timestamp,",
+						"          valid_currency,",
+						"          valid_country_code,",
+						"          valid_channel,",
+						"          valid_status,",
+						"          is_valid_record,",
+						"          has_validation_error,",
+						"          error_code,",
+						"          error_message",
+						"     )) ~> snkValidTransactions",
+						"drvRejectedDetails sink(allowSchemaDrift: false,",
+						"     validateSchema: true,",
+						"     input(",
+						"          rejection_id as long,",
+						"          raw_id as long,",
+						"          transaction_id as string,",
+						"          customer_id as string,",
+						"          txn_timestamp as string,",
+						"          amount as string,",
+						"          currency as string,",
+						"          channel as string,",
+						"          merchant_category as string,",
+						"          merchant_id as string,",
+						"          country_code as string,",
+						"          city as string,",
+						"          device_id as string,",
+						"          transaction_status as string,",
+						"          error_code as string,",
+						"          error_message as string,",
+						"          source_file as string,",
+						"          batch_id as string,",
+						"          pipeline_run_id as string,",
+						"          validation_run_id as string,",
+						"          ingestion_date as date,",
+						"          ingestion_timestamp as timestamp,",
+						"          rejection_timestamp as timestamp",
+						"     ),",
+						"     deletable:false,",
+						"     insertable:true,",
+						"     updateable:false,",
+						"     upsertable:false,",
+						"     format: 'table',",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true,",
+						"     errorHandlingOption: 'stopOnFirstError',",
+						"     mapColumn(",
+						"          raw_id,",
+						"          transaction_id,",
+						"          customer_id,",
+						"          txn_timestamp,",
+						"          amount,",
+						"          currency,",
+						"          channel,",
+						"          merchant_category,",
+						"          merchant_id,",
+						"          country_code,",
+						"          city,",
+						"          device_id,",
+						"          transaction_status,",
+						"          error_code,",
+						"          error_message,",
+						"          source_file,",
+						"          batch_id,",
+						"          pipeline_run_id,",
+						"          validation_run_id,",
+						"          ingestion_date,",
+						"          ingestion_timestamp,",
+						"          rejection_timestamp",
+						"     )) ~> snkRejectTransactions"
+					]
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_azure_sql_dynamic')]",
+				"[concat(variables('factoryId'), '/datasets/ds_sql_stg_transactions')]",
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_lake')]",
+				"[concat(variables('factoryId'), '/datasets/ds_Sql_rejected_transactions')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/pl_historical_load')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
@@ -1058,6 +2070,69 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/pipelines/pl_ingest_transactions')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_historical_raw_load')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "ForEach_Historical_Date",
+						"type": "ForEach",
+						"dependsOn": [],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@range(0,pipeline().parameters.p_number_of_days)",
+								"type": "Expression"
+							},
+							"isSequential": true,
+							"activities": [
+								{
+									"name": "Execute_Raw_Transaction_Load",
+									"type": "ExecutePipeline",
+									"dependsOn": [],
+									"policy": {
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"pipeline": {
+											"referenceName": "pl_bronze_to_raw_transactions",
+											"type": "PipelineReference"
+										},
+										"waitOnCompletion": true,
+										"parameters": {
+											"p_run_date": {
+												"value": "@formatDateTime(addDays(pipeline().parameters.p_start_date,item()),'yyyy-MM-dd')",
+												"type": "Expression"
+											}
+										}
+									}
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"p_start_date": {
+						"type": "string",
+						"defaultValue": "2026-11-01"
+					},
+					"p_number_of_days": {
+						"type": "int",
+						"defaultValue": 30
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl_bronze_to_raw_transactions')]"
 			]
 		}
 	]
