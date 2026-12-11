@@ -7,7 +7,99 @@
 		},
 		"annotations": [],
 		"type": "AzureSqlTable",
-		"schema": [],
+		"schema": [
+			{
+				"name": "stg_id",
+				"type": "bigint",
+				"precision": 19
+			},
+			{
+				"name": "raw_id",
+				"type": "bigint",
+				"precision": 19
+			},
+			{
+				"name": "transaction_id",
+				"type": "nvarchar"
+			},
+			{
+				"name": "customer_id",
+				"type": "nvarchar"
+			},
+			{
+				"name": "txn_timestamp",
+				"type": "datetime2",
+				"scale": 7
+			},
+			{
+				"name": "amount",
+				"type": "decimal",
+				"precision": 18,
+				"scale": 2
+			},
+			{
+				"name": "currency",
+				"type": "varchar"
+			},
+			{
+				"name": "channel",
+				"type": "nvarchar"
+			},
+			{
+				"name": "merchant_category",
+				"type": "nvarchar"
+			},
+			{
+				"name": "merchant_id",
+				"type": "nvarchar"
+			},
+			{
+				"name": "country_code",
+				"type": "varchar"
+			},
+			{
+				"name": "city",
+				"type": "nvarchar"
+			},
+			{
+				"name": "device_id",
+				"type": "nvarchar"
+			},
+			{
+				"name": "transaction_status",
+				"type": "nvarchar"
+			},
+			{
+				"name": "source_file",
+				"type": "nvarchar"
+			},
+			{
+				"name": "batch_id",
+				"type": "nvarchar"
+			},
+			{
+				"name": "pipeline_run_id",
+				"type": "nvarchar"
+			},
+			{
+				"name": "validation_run_id",
+				"type": "nvarchar"
+			},
+			{
+				"name": "ingestion_date",
+				"type": "date"
+			},
+			{
+				"name": "ingestion_timestamp",
+				"type": "datetime2",
+				"scale": 7
+			},
+			{
+				"name": "validation_timestamp",
+				"type": "datetime2",
+				"scale": 7
+			}
+		],
 		"typeProperties": {
 			"schema": "stg",
 			"table": "Transactions"
