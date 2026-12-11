@@ -1,0 +1,30 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "adf-banking-fraud"
+		},
+		"ls_adls_lake_accountKey": {
+			"value": ""
+		},
+		"ls_azure_sql_password": {
+			"value": ""
+		},
+		"ls_blob_source_connectionString": {
+			"value": ""
+		},
+		"ls_adls_lake_properties_typeProperties_url": {
+			"value": "https://bankfraudlake.dfs.core.windows.net/"
+		},
+		"ls_azure_sql_properties_typeProperties_server": {
+			"value": "sql-banking-fraud-01.database.windows.net"
+		},
+		"ls_azure_sql_properties_typeProperties_database": {
+			"value": "BankingFraudDB"
+		},
+		"ls_azure_sql_properties_typeProperties_userName": {
+			"value": "bankadmin"
+		}
+	}
+}
