@@ -1,0 +1,371 @@
+{
+	"name": "pl_bronze_to_raw_transactions",
+	"properties": {
+		"activities": [
+			{
+				"name": "get_bronze_transactions_files",
+				"type": "GetMetadata",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataset": {
+						"referenceName": "ds_adls_csv",
+						"type": "DatasetReference",
+						"parameters": {
+							"p_container": "bronze",
+							"p_directory": {
+								"value": "@concat('transactions/',formatDateTime(pipeline().parameters.p_run_date,'yyyy/MM/dd'))",
+								"type": "Expression"
+							},
+							"p_filename": {
+								"value": "@string('')",
+								"type": "Expression"
+							}
+						}
+					},
+					"fieldList": [
+						"childItems"
+					],
+					"storeSettings": {
+						"type": "AzureBlobFSReadSettings",
+						"recursive": true,
+						"enablePartitionDiscovery": false
+					},
+					"formatSettings": {
+						"type": "DelimitedTextReadSettings"
+					}
+				}
+			},
+			{
+				"name": "ForEach_bronze_file",
+				"type": "ForEach",
+				"dependsOn": [
+					{
+						"activity": "get_bronze_transactions_files",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('get_bronze_transactions_files').output.childItems",
+						"type": "Expression"
+					},
+					"isSequential": true,
+					"activities": [
+						{
+							"name": "Copy_bronze_to_raw",
+							"type": "Copy",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "DelimitedTextSource",
+									"additionalColumns": [
+										{
+											"name": "source_file",
+											"value": {
+												"value": "@concat('transactions/',formatDateTime(pipeline().parameters.p_run_date,'yyyy/MM/dd'),'/',item().name)",
+												"type": "Expression"
+											}
+										},
+										{
+											"name": "batch_id",
+											"value": {
+												"value": "@concat('TXN_',formatDateTime(pipeline().parameters.p_run_date,'yyyyMMdd'))",
+												"type": "Expression"
+											}
+										},
+										{
+											"name": "pipeline_run_id",
+											"value": {
+												"value": "@pipeline().RunId",
+												"type": "Expression"
+											}
+										},
+										{
+											"name": "ingestion_date",
+											"value": {
+												"value": "@pipeline().parameters.p_run_date",
+												"type": "Expression"
+											}
+										}
+									],
+									"storeSettings": {
+										"type": "AzureBlobFSReadSettings",
+										"recursive": true,
+										"enablePartitionDiscovery": false
+									},
+									"formatSettings": {
+										"type": "DelimitedTextReadSettings"
+									}
+								},
+								"sink": {
+									"type": "AzureSqlSink",
+									"preCopyScript": {
+										"value": "@concat('DELETE FROM raw.Transactions WHERE source_file = ''transactions/',formatDateTime(pipeline().parameters.p_run_date,'yyyy/MM/dd'),'/',item().name,''';')",
+										"type": "Expression"
+									},
+									"writeBehavior": "insert",
+									"sqlWriterUseTableLock": false,
+									"disableMetricsCollection": false
+								},
+								"enableStaging": false,
+								"translator": {
+									"type": "TabularTranslator",
+									"mappings": [
+										{
+											"source": {
+												"name": "transaction_id",
+												"type": "String",
+												"physicalType": "String"
+											},
+											"sink": {
+												"name": "transaction_id",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "customer_id",
+												"type": "String",
+												"physicalType": "String"
+											},
+											"sink": {
+												"name": "customer_id",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "txn_timestamp",
+												"type": "String",
+												"physicalType": "String"
+											},
+											"sink": {
+												"name": "txn_timestamp",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "amount",
+												"type": "String",
+												"physicalType": "String"
+											},
+											"sink": {
+												"name": "amount",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "currency",
+												"type": "String",
+												"physicalType": "String"
+											},
+											"sink": {
+												"name": "currency",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "channel",
+												"type": "String",
+												"physicalType": "String"
+											},
+											"sink": {
+												"name": "channel",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "merchant_category",
+												"type": "String",
+												"physicalType": "String"
+											},
+											"sink": {
+												"name": "merchant_category",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "merchant_id",
+												"type": "String",
+												"physicalType": "String"
+											},
+											"sink": {
+												"name": "merchant_id",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "country_code",
+												"type": "String",
+												"physicalType": "String"
+											},
+											"sink": {
+												"name": "country_code",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "city",
+												"type": "String",
+												"physicalType": "String"
+											},
+											"sink": {
+												"name": "city",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "device_id",
+												"type": "String",
+												"physicalType": "String"
+											},
+											"sink": {
+												"name": "device_id",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "transaction_status",
+												"type": "String",
+												"physicalType": "String"
+											},
+											"sink": {
+												"name": "transaction_status",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "source_file",
+												"type": "String"
+											},
+											"sink": {
+												"name": "source_file",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "batch_id",
+												"type": "String"
+											},
+											"sink": {
+												"name": "batch_id",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "pipeline_run_id",
+												"type": "String"
+											},
+											"sink": {
+												"name": "pipeline_run_id",
+												"type": "String",
+												"physicalType": "nvarchar"
+											}
+										},
+										{
+											"source": {
+												"name": "ingestion_date",
+												"type": "String"
+											},
+											"sink": {
+												"name": "ingestion_date",
+												"type": "Date",
+												"physicalType": "date"
+											}
+										}
+									],
+									"typeConversion": true,
+									"typeConversionSettings": {
+										"allowDataTruncation": true,
+										"treatBooleanAsNumber": false
+									}
+								}
+							},
+							"inputs": [
+								{
+									"referenceName": "ds_adls_csv",
+									"type": "DatasetReference",
+									"parameters": {
+										"p_container": "bronze",
+										"p_directory": {
+											"value": "@concat('transactions/',formatDateTime(pipeline().parameters.p_run_date,'yyyy/MM/dd'))",
+											"type": "Expression"
+										},
+										"p_filename": {
+											"value": "@item().name",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "ds_azure_sql_dynamic",
+									"type": "DatasetReference",
+									"parameters": {
+										"p_schema": "raw",
+										"p_table": "Transactions"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"parameters": {
+			"p_run_date": {
+				"type": "string",
+				"defaultValue": "2026-11-15"
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-12-11T06:02:55Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

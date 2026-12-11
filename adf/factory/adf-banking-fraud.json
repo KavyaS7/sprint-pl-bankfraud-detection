@@ -1,0 +1,16 @@
+{
+	"name": "adf-banking-fraud",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "centralindia",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "db0bc184-d0c1-40ee-92ac-8ba4747b3cb0",
+		"tenantId": "afba8342-e6f5-4510-8001-4debfbdc92d4"
+	}
+}
