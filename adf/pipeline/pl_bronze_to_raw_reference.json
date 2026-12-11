@@ -1,0 +1,264 @@
+{
+	"name": "pl_bronze_to_raw_reference",
+	"properties": {
+		"activities": [
+			{
+				"name": "Copy_customers_To_RAW",
+				"type": "Copy",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "DelimitedTextSource",
+						"additionalColumns": [
+							{
+								"name": "sourec_file",
+								"value": {
+									"value": "@concat('reference/',pipeline().parameters.p_customer_file)",
+									"type": "Expression"
+								}
+							},
+							{
+								"name": "batch_id",
+								"value": {
+									"value": "@concat('REF_',formatDateTime(pipeline().parameters.p_run_date,'yyyyMMdd'))",
+									"type": "Expression"
+								}
+							},
+							{
+								"name": "pipeline_run_id",
+								"value": {
+									"value": "@pipeline().RunId",
+									"type": "Expression"
+								}
+							},
+							{
+								"name": "ingestion_date",
+								"value": {
+									"value": "@pipeline().parameters.p_run_date",
+									"type": "Expression"
+								}
+							}
+						],
+						"storeSettings": {
+							"type": "AzureBlobFSReadSettings",
+							"recursive": true,
+							"enablePartitionDiscovery": false
+						},
+						"formatSettings": {
+							"type": "DelimitedTextReadSettings"
+						}
+					},
+					"sink": {
+						"type": "AzureSqlSink",
+						"preCopyScript": "@concat('DELETE FROM raw.Customers WHERE source_file = ''reference/',pipeline().parameters.p_customer_file,''';')",
+						"writeBehavior": "insert",
+						"sqlWriterUseTableLock": false,
+						"disableMetricsCollection": false
+					},
+					"enableStaging": false,
+					"translator": {
+						"type": "TabularTranslator",
+						"mappings": [
+							{
+								"source": {
+									"name": "customer_id",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "customer_id",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "customer_name",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "customer_name",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "segment",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "segment",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "home_city",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "home_city",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "home_state",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "home_state",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "account_open_date",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "account_open_date",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "kyc_status",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "kyc_status",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "risk_rating",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "risk_rating",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "sourec_file",
+									"type": "String"
+								},
+								"sink": {
+									"name": "source_file",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "batch_id",
+									"type": "String"
+								},
+								"sink": {
+									"name": "batch_id",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "pipeline_run_id",
+									"type": "String"
+								},
+								"sink": {
+									"name": "pipeline_run_id",
+									"type": "String",
+									"physicalType": "nvarchar"
+								}
+							},
+							{
+								"source": {
+									"name": "ingestion_date",
+									"type": "String"
+								},
+								"sink": {
+									"name": "ingestion_date",
+									"type": "Date",
+									"physicalType": "date"
+								}
+							}
+						],
+						"typeConversion": true,
+						"typeConversionSettings": {
+							"allowDataTruncation": true,
+							"treatBooleanAsNumber": false
+						}
+					}
+				},
+				"inputs": [
+					{
+						"referenceName": "ds_adls_csv",
+						"type": "DatasetReference",
+						"parameters": {
+							"p_container": "bronze",
+							"p_directory": "reference",
+							"p_filename": {
+								"value": "@pipeline().parameters.p_customer_file",
+								"type": "Expression"
+							}
+						}
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "ds_azure_sql_dynamic",
+						"type": "DatasetReference",
+						"parameters": {
+							"p_schema": "raw",
+							"p_table": "Customers"
+						}
+					}
+				]
+			}
+		],
+		"parameters": {
+			"p_run_date": {
+				"type": "string",
+				"defaultValue": "2026-11-15"
+			},
+			"p_customer_file": {
+				"type": "string",
+				"defaultValue": "customers.csv"
+			},
+			"p_fx_file": {
+				"type": "string",
+				"defaultValue": "fx_rates_2026-11.csv"
+			},
+			"p_rate_month": {
+				"type": "string",
+				"defaultValue": "2026-11-01"
+			}
+		},
+		"annotations": []
+	}
+}
