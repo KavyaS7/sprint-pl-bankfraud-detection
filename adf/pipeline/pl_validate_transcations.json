@@ -108,7 +108,7 @@
 							}
 						},
 						{
-							"name": "validate_transcations",
+							"name": "validate_transactions",
 							"type": "ExecuteDataFlow",
 							"dependsOn": [
 								{
@@ -149,6 +149,109 @@
 									"computeType": "General"
 								},
 								"traceLevel": "Fine"
+							}
+						},
+						{
+							"name": "Log_DataFlow_Error",
+							"type": "Script",
+							"dependsOn": [
+								{
+									"activity": "validate_transactions",
+									"dependencyConditions": [
+										"Failed"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"linkedServiceName": {
+								"referenceName": "ls_azure_sql",
+								"type": "LinkedServiceReference"
+							},
+							"typeProperties": {
+								"scripts": [
+									{
+										"parameters": [
+											{
+												"name": "pipeline_name",
+												"type": "String",
+												"value": {
+													"value": "@pipeline().Pipeline",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "run_id",
+												"type": "String",
+												"value": {
+													"value": "@pipeline().RunId",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "run_date",
+												"type": "String",
+												"value": {
+													"value": "@pipeline().parameters.p_run_date",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "activity_name",
+												"type": "String",
+												"value": "Validate_Transactions",
+												"direction": "Input"
+											},
+											{
+												"name": "error_code",
+												"type": "String",
+												"value": {
+													"value": "@string(activity('validate_transactions').error.errorCode)",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "error_message",
+												"type": "String",
+												"value": {
+													"value": "@activity('validate_transactions').error.message",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											}
+										],
+										"type": "NonQuery",
+										"text": "INSERT INTO audit.PipelineErrorLog\n(\n    pipeline_name,\n    pipeline_run_id,\n    processing_date,\n    activity_name,\n    error_code,\n    error_message\n)\nVALUES\n(\n    @pipeline_name,\n    @run_id,\n    CAST(@run_date AS DATE),\n    @activity_name,\n    @error_code,\n    @error_message\n);"
+									}
+								],
+								"scriptBlockExecutionTimeout": "02:00:00"
+							}
+						},
+						{
+							"name": "Fail_Technical_Error",
+							"type": "Fail",
+							"dependsOn": [
+								{
+									"activity": "Log_DataFlow_Error",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"userProperties": [],
+							"typeProperties": {
+								"message": "@concat(     'Technical failure in transaction validation: ',     activity('Validate_Transactions').error.message )",
+								"errorCode": "TECH001"
 							}
 						}
 					]
@@ -193,7 +296,7 @@
 				"userProperties": [],
 				"typeProperties": {
 					"expression": {
-						"value": "@equals(\n    int(activity('Lookup_DQ_Threshold').output.firstRow.is_valid_config),\n    1\n)\nhas context menu",
+						"value": "@equals(\n    int(activity('lookup_dq_threshold').output.firstRow.is_valid_config),\n    1\n)\n",
 						"type": "Expression"
 					},
 					"ifFalseActivities": [
@@ -235,7 +338,10 @@
 				"typeProperties": {
 					"source": {
 						"type": "AzureSqlSource",
-						"sqlReaderQuery": "@concat(\n'WITH counts AS (\n    SELECT\n        (SELECT COUNT(*)\n         FROM raw.Transactions\n         WHERE ingestion_date = ''',\npipeline().parameters.p_run_date,\n''') AS total_records,\n \n        (SELECT COUNT(*)\n         FROM stg.Transactions\n         WHERE validation_run_id = ''',\npipeline().RunId,\n''') AS valid_records,\n \n        (SELECT COUNT(*)\n         FROM audit.RejectedTransactions\n         WHERE validation_run_id = ''',\npipeline().RunId,\n''') AS rejected_records\n)\nSELECT\n    total_records,\n    valid_records,\n    rejected_records,\n    CAST(\n        rejected_records * 100.0 /\n        NULLIF(total_records, 0)\n        AS DECIMAL(9,4)\n    ) AS rejection_percentage,\n    CASE\n        WHEN total_records > 0\n         AND total_records = valid_records + rejected_records\n        THEN 1\n        ELSE 0\n    END AS is_reconciled\nFROM counts;'\n)\nhas context menu",
+						"sqlReaderQuery": {
+							"value": "@concat(\n'WITH counts AS (\n    SELECT\n        (SELECT COUNT(*)\n         FROM raw.Transactions\n         WHERE ingestion_date = ''',\npipeline().parameters.p_run_date,\n''') AS total_records,\n \n        (SELECT COUNT(*)\n         FROM stg.Transactions\n         WHERE validation_run_id = ''',\npipeline().RunId,\n''') AS valid_records,\n \n        (SELECT COUNT(*)\n         FROM audit.RejectedTransactions\n         WHERE validation_run_id = ''',\npipeline().RunId,\n''') AS rejected_records\n)\nSELECT\n    total_records,\n    valid_records,\n    rejected_records,\n    CAST(\n        rejected_records * 100.0 /\n        NULLIF(total_records, 0)\n        AS DECIMAL(9,4)\n    ) AS rejection_percentage,\n    CASE\n        WHEN total_records > 0\n         AND total_records = valid_records + rejected_records\n        THEN 1\n        ELSE 0\n    END AS is_reconciled\nFROM counts;'\n)",
+							"type": "Expression"
+						},
 						"queryTimeout": "02:00:00",
 						"partitionOption": "None"
 					},
@@ -259,18 +365,224 @@
 				"userProperties": [],
 				"typeProperties": {
 					"expression": {
-						"value": "@and(\n    equals(\n        int(activity('Lookup_DQ_Statistics').output.firstRow.is_reconciled),\n        1\n    ),\n    lessOrEquals(\n        float(\n            coalesce(\n                activity('Lookup_DQ_Statistics').output.firstRow.rejection_percentage,\n                101\n            )\n        ),\n        float(\n            activity('Lookup_DQ_Threshold').output.firstRow.max_rejection_percentage\n        )\n    )\n)\nhas context menu",
+						"value": "@and(\n    equals(\n        int(activity('lookup_dq_statistics').output.firstRow.is_reconciled),\n        1\n    ),\n    lessOrEquals(\n        float(\n            coalesce(\n                activity('lookup_dq_statistics').output.firstRow.rejection_percentage,\n                101\n            )\n        ),\n        float(\n            activity('lookup_dq_threshold').output.firstRow.max_rejection_percentage\n        )\n    )\n)\n",
 						"type": "Expression"
 					},
 					"ifFalseActivities": [
 						{
 							"name": "fail_data_quality",
 							"type": "Fail",
-							"dependsOn": [],
+							"dependsOn": [
+								{
+									"activity": "log_dq_failure",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
 							"userProperties": [],
 							"typeProperties": {
-								"message": "@concat(     'Data quality check failed. ',     'Processing date: ',     pipeline().parameters.p_run_date,     '. Total records: ',     string(activity('Lookup_DQ_Statistics').output.firstRow.total_records),     '. Valid records: ',     string(activity('Lookup_DQ_Statistics').output.firstRow.valid_records),     '. Rejected records: ',     string(activity('Lookup_DQ_Statistics').output.firstRow.rejected_records),     '. Rejection percentage: ',     string(coalesce(activity('Lookup_DQ_Statistics').output.firstRow.rejection_percentage,'Unavailable')),     '%. Allowed threshold: ',     string(activity('Lookup_DQ_Threshold').output.firstRow.max_rejection_percentage),     '%. Reconciliation status: ',     string(activity('Lookup_DQ_Statistics').output.firstRow.is_reconciled),     '. Run ID: ',     pipeline().RunId ) has context menu",
+								"message": {
+									"value": "@concat(     'Data quality check failed. ',     'Processing date: ',     pipeline().parameters.p_run_date,     '. Total records: ',     string(activity('lookup_dq_statistics').output.firstRow.total_records),     '. Valid records: ',     string(activity('lookup_dq_statistics').output.firstRow.valid_records),     '. Rejected records: ',     string(activity('lookup_dq_statistics').output.firstRow.rejected_records),     '. Rejection percentage: ',     string(coalesce(activity('lookup_dq_statistics').output.firstRow.rejection_percentage,'Unavailable')),     '%. Allowed threshold: ',     string(activity('lookup_dq_threshold').output.firstRow.max_rejection_percentage),     '%. Reconciliation status: ',     string(activity('lookup_dq_statistics').output.firstRow.is_reconciled),     '. Run ID: ',     pipeline().RunId )",
+									"type": "Expression"
+								},
 								"errorCode": "DQ012"
+							}
+						},
+						{
+							"name": "log_dq_failure",
+							"type": "Script",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"linkedServiceName": {
+								"referenceName": "ls_azure_sql",
+								"type": "LinkedServiceReference"
+							},
+							"typeProperties": {
+								"scripts": [
+									{
+										"parameters": [
+											{
+												"name": "run_id",
+												"type": "String",
+												"value": {
+													"value": "@pipeline().RunId",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "run_date",
+												"type": "String",
+												"value": {
+													"value": "@pipeline().parameters.p_run_date",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "total_records",
+												"type": "Int64",
+												"value": {
+													"value": "@activity('lookup_dq_statistics').output.firstRow.total_records",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "valid_records",
+												"type": "Int64",
+												"value": {
+													"value": "@activity('lookup_dq_statistics').output.firstRow.valid_records",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "rejected_records",
+												"type": "Int64",
+												"value": {
+													"value": "@activity('lookup_dq_statistics').output.firstRow.rejected_records",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "rejection_pct",
+												"type": "Decimal",
+												"value": {
+													"value": "@activity('lookup_dq_statistics').output.firstRow.rejection_percentage",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "threshold_pct",
+												"type": "String",
+												"value": {
+													"value": "@activity('lookup_dq_threshold').output.firstRow.max_rejection_percentage",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "status",
+												"type": "String",
+												"value": "FAIL",
+												"direction": "Input"
+											}
+										],
+										"type": "NonQuery",
+										"text": "INSERT INTO audit.DataQualityLog\n(\n    validation_run_id,\n    processing_date,\n    total_records,\n    valid_records,\n    rejected_records,\n    rejection_percentage,\n    threshold_percentage,\n    validation_status,\n    error_message\n)\nVALUES\n(\n    @run_id,\n    CAST(@run_date AS DATE),\n    @total_records,\n    @valid_records,\n    @rejected_records,\n    @rejection_pct,\n    @threshold_pct,\n    @status,\n    CASE\n        WHEN @total_records <> \n             @valid_records + @rejected_records\n        THEN 'Record reconciliation failed'\n \n        WHEN @total_records = 0\n        THEN 'No records available'\n \n        WHEN @rejection_pct IS NULL\n        THEN 'Rejection percentage unavailable'\n \n        WHEN @rejection_pct > @threshold_pct\n        THEN 'Rejection percentage exceeds threshold'\n \n        ELSE 'Data quality validation failed'\n    END\n);"
+									}
+								],
+								"scriptBlockExecutionTimeout": "02:00:00"
+							}
+						}
+					],
+					"ifTrueActivities": [
+						{
+							"name": "log_dq_success",
+							"type": "Script",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"linkedServiceName": {
+								"referenceName": "ls_azure_sql",
+								"type": "LinkedServiceReference"
+							},
+							"typeProperties": {
+								"scripts": [
+									{
+										"parameters": [
+											{
+												"name": "run_id",
+												"type": "String",
+												"value": {
+													"value": "@pipeline().RunId",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "run_date",
+												"type": "String",
+												"value": {
+													"value": "@pipeline().parameters.p_run_date",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "total_records",
+												"type": "Int64",
+												"value": "@activity('lookup_dq_statistics').output.firstRow.total_records",
+												"direction": "Input"
+											},
+											{
+												"name": "valid_records",
+												"type": "Int64",
+												"value": {
+													"value": "@activity('lookup_dq_statistics').output.firstRow.valid_records",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "rejected_records",
+												"type": "Int64",
+												"value": {
+													"value": "@activity('lookup_dq_statistics').output.firstRow.rejected_records",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "rejection_pct",
+												"type": "Decimal",
+												"value": {
+													"value": "@activity('lookup_dq_statistics').output.firstRow.rejection_percentage",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "threshold_pct",
+												"type": "Decimal",
+												"value": {
+													"value": "@activity('lookup_dq_threshold').output.firstRow.max_rejection_percentage",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											},
+											{
+												"name": "status",
+												"type": "String",
+												"value": {
+													"value": "PASS",
+													"type": "Expression"
+												},
+												"direction": "Input"
+											}
+										],
+										"type": "NonQuery",
+										"text": "INSERT INTO audit.DataQualityLog\n(\n    validation_run_id,\n    processing_date,\n    total_records,\n    valid_records,\n    rejected_records,\n    rejection_percentage,\n    threshold_percentage,\n    validation_status,\n    error_message\n)\nVALUES\n(\n    @run_id,\n    CAST(@run_date AS DATE),\n    @total_records,\n    @valid_records,\n    @rejected_records,\n    @rejection_pct,\n    @threshold_pct,\n    @status,\n    NULL\n);"
+									}
+								],
+								"scriptBlockExecutionTimeout": "02:00:00"
 							}
 						}
 					]
