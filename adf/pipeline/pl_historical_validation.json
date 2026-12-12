@@ -1,0 +1,70 @@
+{
+	"name": "pl_historical_validation",
+	"properties": {
+		"activities": [
+			{
+				"name": "ForEach_Date",
+				"type": "ForEach",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@range(0,pipeline().parameters.p_number_of_days)",
+						"type": "Expression"
+					},
+					"isSequential": true,
+					"activities": [
+						{
+							"name": "If_Date_not_processed",
+							"type": "IfCondition",
+							"dependsOn": [],
+							"userProperties": [],
+							"typeProperties": {
+								"expression": {
+									"value": "@not(\n    equals(\n        formatDateTime(\n            addDays(\n                pipeline().parameters.p_start_date,\n                item()\n            ),\n            'yyyy-MM-dd'\n        ),\n        pipeline().parameters.p_skip_date\n    )\n)",
+									"type": "Expression"
+								},
+								"ifTrueActivities": [
+									{
+										"name": "Execute_Daily_Validation",
+										"type": "ExecutePipeline",
+										"dependsOn": [],
+										"policy": {
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"pipeline": {
+												"referenceName": "pl_validate_transcations",
+												"type": "PipelineReference"
+											},
+											"waitOnCompletion": true,
+											"parameters": {
+												"p_run_date": "@formatDateTime(\n    addDays(\n        pipeline().parameters.p_start_date,\n        item()\n    ),\n    'yyyy-MM-dd'\n)\n "
+											}
+										}
+									}
+								]
+							}
+						}
+					]
+				}
+			}
+		],
+		"parameters": {
+			"p_start_date": {
+				"type": "string",
+				"defaultValue": "2026-11-01"
+			},
+			"p_skip_date": {
+				"type": "int",
+				"defaultValue": 15
+			},
+			"p_number_of_days": {
+				"type": "int",
+				"defaultValue": 30
+			}
+		},
+		"annotations": []
+	}
+}
