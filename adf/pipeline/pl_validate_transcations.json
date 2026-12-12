@@ -1,0 +1,191 @@
+{
+	"name": "pl_validate_transcations",
+	"properties": {
+		"activities": [
+			{
+				"name": "check_raw_data",
+				"type": "Lookup",
+				"dependsOn": [
+					{
+						"activity": "lookup_dq_threshold",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": {
+							"value": "@concat(\n'SELECT COUNT(*) AS total_records\nFROM raw.Transactions\nWHERE CAST(ingestion_date AS DATE) = ''',\npipeline().parameters.p_run_date,\n''''\n)",
+							"type": "Expression"
+						},
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "ds_sql_raw_transactions",
+						"type": "DatasetReference"
+					}
+				}
+			},
+			{
+				"name": "if_raw_data_exist",
+				"type": "IfCondition",
+				"dependsOn": [
+					{
+						"activity": "check_raw_data",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"expression": {
+						"value": "@greater(\n    int(activity('check_raw_data').output.firstRow.total_records),\n    0\n)",
+						"type": "Expression"
+					},
+					"ifFalseActivities": [
+						{
+							"name": "fail_no_raw_data",
+							"type": "Fail",
+							"dependsOn": [],
+							"userProperties": [],
+							"typeProperties": {
+								"message": {
+									"value": "No RAW transactions found for the selected date",
+									"type": "Expression"
+								},
+								"errorCode": {
+									"value": "DQ010",
+									"type": "Expression"
+								}
+							}
+						}
+					],
+					"ifTrueActivities": [
+						{
+							"name": "prepare_staging",
+							"type": "Script",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"linkedServiceName": {
+								"referenceName": "ls_azure_sql",
+								"type": "LinkedServiceReference"
+							},
+							"typeProperties": {
+								"scripts": [
+									{
+										"parameters": [
+											{
+												"name": "run_date",
+												"type": "String",
+												"value": "@pipeline().parameters.p_run_date",
+												"direction": "Input"
+											}
+										],
+										"type": "NonQuery",
+										"text": "DELETE FROM stg.Transactions\nWHERE CAST(ingestion_date AS DATE) = @run_date;"
+									}
+								],
+								"scriptBlockExecutionTimeout": "02:00:00"
+							}
+						},
+						{
+							"name": "validate_transcations",
+							"type": "ExecuteDataFlow",
+							"dependsOn": [
+								{
+									"activity": "prepare_staging",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"dataflow": {
+									"referenceName": "df_validate_transactions",
+									"type": "DataFlowReference",
+									"parameters": {
+										"p_run_date": "'2026-11-15'",
+										"p_validation_run_id": {
+											"value": "'@{pipeline().RunId}'",
+											"type": "Expression"
+										}
+									},
+									"datasetParameters": {
+										"srcRawTransactions": {
+											"p_schema": "raw",
+											"p_table": "Transactions"
+										}
+									}
+								},
+								"compute": {
+									"coreCount": 8,
+									"computeType": "General"
+								},
+								"traceLevel": "Fine"
+							}
+						}
+					]
+				}
+			},
+			{
+				"name": "lookup_dq_threshold",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": "SELECT\n    TRY_CAST(config_value AS DECIMAL(9,4))\n        AS max_rejection_percentage\nFROM ctl.PipelineConfig\nWHERE config_key = 'MAX_REJECTION_PERCENTAGE';",
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "ds_sql_pipeline_config",
+						"type": "DatasetReference"
+					}
+				}
+			}
+		],
+		"parameters": {
+			"p_run_date": {
+				"type": "string",
+				"defaultValue": "2026-11-15"
+			}
+		},
+		"annotations": []
+	}
+}

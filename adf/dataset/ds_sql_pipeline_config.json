@@ -1,0 +1,34 @@
+{
+	"name": "ds_sql_pipeline_config",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_azure_sql",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [
+			{
+				"name": "config_key",
+				"type": "nvarchar"
+			},
+			{
+				"name": "config_value",
+				"type": "nvarchar"
+			},
+			{
+				"name": "description",
+				"type": "nvarchar"
+			},
+			{
+				"name": "updated_at",
+				"type": "datetime2",
+				"scale": 7
+			}
+		],
+		"typeProperties": {
+			"schema": "ctl",
+			"table": "PipelineConfig"
+		}
+	}
+}
