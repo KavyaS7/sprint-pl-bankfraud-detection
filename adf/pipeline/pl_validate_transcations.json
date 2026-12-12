@@ -7,7 +7,7 @@
 				"type": "Lookup",
 				"dependsOn": [
 					{
-						"activity": "lookup_dq_threshold",
+						"activity": "check_dq_config",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -169,7 +169,7 @@
 				"typeProperties": {
 					"source": {
 						"type": "AzureSqlSource",
-						"sqlReaderQuery": "SELECT\n    TRY_CAST(config_value AS DECIMAL(9,4))\n        AS max_rejection_percentage\nFROM ctl.PipelineConfig\nWHERE config_key = 'MAX_REJECTION_PERCENTAGE';",
+						"sqlReaderQuery": "SELECT\n    COUNT(*) AS config_count,\n    MAX(TRY_CAST(config_value AS DECIMAL(9,4)))\n        AS max_rejection_percentage,\n    CASE\n        WHEN COUNT(*) = 1\n         AND MAX(TRY_CAST(config_value AS DECIMAL(9,4)))\n             BETWEEN 0 AND 100\n        THEN 1\n        ELSE 0\n    END AS is_valid_config\nFROM ctl.PipelineConfig\nWHERE config_key = 'MAX_REJECTION_PERCENTAGE';",
 						"queryTimeout": "02:00:00",
 						"partitionOption": "None"
 					},
@@ -177,6 +177,103 @@
 						"referenceName": "ds_sql_pipeline_config",
 						"type": "DatasetReference"
 					}
+				}
+			},
+			{
+				"name": "check_dq_config",
+				"type": "IfCondition",
+				"dependsOn": [
+					{
+						"activity": "lookup_dq_threshold",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"expression": {
+						"value": "@equals(\n    int(activity('Lookup_DQ_Threshold').output.firstRow.is_valid_config),\n    1\n)\nhas context menu",
+						"type": "Expression"
+					},
+					"ifFalseActivities": [
+						{
+							"name": "fail_invalid_dq_config",
+							"type": "Fail",
+							"dependsOn": [],
+							"userProperties": [],
+							"typeProperties": {
+								"message": {
+									"value": "Missing, duplicate or invalid data quality threshold configuration",
+									"type": "Expression"
+								},
+								"errorCode": "DQ011"
+							}
+						}
+					]
+				}
+			},
+			{
+				"name": "lookup_dq_statistics",
+				"type": "Lookup",
+				"dependsOn": [
+					{
+						"activity": "if_raw_data_exist",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": "@concat(\n'WITH counts AS (\n    SELECT\n        (SELECT COUNT(*)\n         FROM raw.Transactions\n         WHERE ingestion_date = ''',\npipeline().parameters.p_run_date,\n''') AS total_records,\n \n        (SELECT COUNT(*)\n         FROM stg.Transactions\n         WHERE validation_run_id = ''',\npipeline().RunId,\n''') AS valid_records,\n \n        (SELECT COUNT(*)\n         FROM audit.RejectedTransactions\n         WHERE validation_run_id = ''',\npipeline().RunId,\n''') AS rejected_records\n)\nSELECT\n    total_records,\n    valid_records,\n    rejected_records,\n    CAST(\n        rejected_records * 100.0 /\n        NULLIF(total_records, 0)\n        AS DECIMAL(9,4)\n    ) AS rejection_percentage,\n    CASE\n        WHEN total_records > 0\n         AND total_records = valid_records + rejected_records\n        THEN 1\n        ELSE 0\n    END AS is_reconciled\nFROM counts;'\n)\nhas context menu",
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "ds_sql_stg_transactions",
+						"type": "DatasetReference"
+					}
+				}
+			},
+			{
+				"name": "If_dq_check_passed",
+				"type": "IfCondition",
+				"dependsOn": [
+					{
+						"activity": "lookup_dq_statistics",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"expression": {
+						"value": "@and(\n    equals(\n        int(activity('Lookup_DQ_Statistics').output.firstRow.is_reconciled),\n        1\n    ),\n    lessOrEquals(\n        float(\n            coalesce(\n                activity('Lookup_DQ_Statistics').output.firstRow.rejection_percentage,\n                101\n            )\n        ),\n        float(\n            activity('Lookup_DQ_Threshold').output.firstRow.max_rejection_percentage\n        )\n    )\n)\nhas context menu",
+						"type": "Expression"
+					},
+					"ifFalseActivities": [
+						{
+							"name": "fail_data_quality",
+							"type": "Fail",
+							"dependsOn": [],
+							"userProperties": [],
+							"typeProperties": {
+								"message": "@concat(     'Data quality check failed. ',     'Processing date: ',     pipeline().parameters.p_run_date,     '. Total records: ',     string(activity('Lookup_DQ_Statistics').output.firstRow.total_records),     '. Valid records: ',     string(activity('Lookup_DQ_Statistics').output.firstRow.valid_records),     '. Rejected records: ',     string(activity('Lookup_DQ_Statistics').output.firstRow.rejected_records),     '. Rejection percentage: ',     string(coalesce(activity('Lookup_DQ_Statistics').output.firstRow.rejection_percentage,'Unavailable')),     '%. Allowed threshold: ',     string(activity('Lookup_DQ_Threshold').output.firstRow.max_rejection_percentage),     '%. Reconciliation status: ',     string(activity('Lookup_DQ_Statistics').output.firstRow.is_reconciled),     '. Run ID: ',     pipeline().RunId ) has context menu",
+								"errorCode": "DQ012"
+							}
+						}
+					]
 				}
 			}
 		],
