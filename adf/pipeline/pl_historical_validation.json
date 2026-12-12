@@ -5,66 +5,73 @@
 			{
 				"name": "ForEach_Date",
 				"type": "ForEach",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "Lookup_Pending_Dates",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"userProperties": [],
 				"typeProperties": {
 					"items": {
-						"value": "@range(0,pipeline().parameters.p_number_of_days)",
+						"value": "@activity('Lookup_Pending_Dates').output.value",
 						"type": "Expression"
 					},
 					"isSequential": true,
 					"activities": [
 						{
-							"name": "If_Date_not_processed",
-							"type": "IfCondition",
+							"name": "Execute_Daily_Validation",
+							"type": "ExecutePipeline",
 							"dependsOn": [],
+							"policy": {
+								"secureInput": false
+							},
 							"userProperties": [],
 							"typeProperties": {
-								"expression": {
-									"value": "@not(\n    equals(\n        formatDateTime(\n            addDays(\n                pipeline().parameters.p_start_date,\n                item()\n            ),\n            'yyyy-MM-dd'\n        ),\n        pipeline().parameters.p_skip_date\n    )\n)",
-									"type": "Expression"
+								"pipeline": {
+									"referenceName": "pl_validate_transcations",
+									"type": "PipelineReference"
 								},
-								"ifTrueActivities": [
-									{
-										"name": "Execute_Daily_Validation",
-										"type": "ExecutePipeline",
-										"dependsOn": [],
-										"policy": {
-											"secureInput": false
-										},
-										"userProperties": [],
-										"typeProperties": {
-											"pipeline": {
-												"referenceName": "pl_validate_transcations",
-												"type": "PipelineReference"
-											},
-											"waitOnCompletion": true,
-											"parameters": {
-												"p_run_date": "@formatDateTime(\n    addDays(\n        pipeline().parameters.p_start_date,\n        item()\n    ),\n    'yyyy-MM-dd'\n)\n "
-											}
-										}
+								"waitOnCompletion": true,
+								"parameters": {
+									"p_run_date": {
+										"value": "@item().processing_date",
+										"type": "Expression"
 									}
-								]
+								}
 							}
 						}
 					]
 				}
+			},
+			{
+				"name": "Lookup_Pending_Dates",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": "WITH RawDates AS\n(\n    SELECT\n        ingestion_date,\n        COUNT_BIG(*) AS raw_count\n    FROM raw.Transactions\n    GROUP BY ingestion_date\n),\nLatestAudit AS\n(\n    SELECT *,\n        ROW_NUMBER() OVER\n        (\n            PARTITION BY processing_date\n            ORDER BY dq_log_id DESC\n        ) AS rn\n    FROM audit.DataQualityLog\n),\nStagingCounts AS\n(\n    SELECT\n        ingestion_date,\n        validation_run_id,\n        COUNT_BIG(*) AS stg_count\n    FROM stg.Transactions\n    GROUP BY ingestion_date, validation_run_id\n),\nStagingTotals AS\n(\n    SELECT\n        ingestion_date,\n        COUNT_BIG(*) AS total_stg\n    FROM stg.Transactions\n    GROUP BY ingestion_date\n)\nSELECT\n    CONVERT(VARCHAR(10), r.ingestion_date, 23)\n        AS processing_date\nFROM RawDates r\nLEFT JOIN LatestAudit a\n    ON r.ingestion_date = a.processing_date\n    AND a.rn = 1\nLEFT JOIN StagingCounts s\n    ON r.ingestion_date = s.ingestion_date\n    AND a.validation_run_id = s.validation_run_id\nLEFT JOIN StagingTotals t\n    ON r.ingestion_date = t.ingestion_date\nWHERE r.ingestion_date >= '2026-11-01'\nAND r.ingestion_date < '2026-12-01'\nAND\n(\n    a.dq_log_id IS NULL\n    OR ISNULL(a.validation_status, '') <> 'PASS'\n    OR ISNULL(a.total_records, -1) <> r.raw_count\n    OR ISNULL(a.valid_records, -1)\n        <> ISNULL(s.stg_count, 0)\n    OR ISNULL(a.valid_records, -1)\n        <> ISNULL(t.total_stg, 0)\n)\nORDER BY r.ingestion_date;\n ",
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "ds_sql_stg_transactions",
+						"type": "DatasetReference"
+					}
+				}
 			}
 		],
-		"parameters": {
-			"p_start_date": {
-				"type": "string",
-				"defaultValue": "2026-11-01"
-			},
-			"p_skip_date": {
-				"type": "string",
-				"defaultValue": "15"
-			},
-			"p_number_of_days": {
-				"type": "int",
-				"defaultValue": 30
-			}
-		},
 		"annotations": []
 	}
 }
