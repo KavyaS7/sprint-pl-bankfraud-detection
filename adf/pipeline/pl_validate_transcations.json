@@ -131,7 +131,10 @@
 									"referenceName": "df_validate_transactions",
 									"type": "DataFlowReference",
 									"parameters": {
-										"p_run_date": "'2026-11-15'",
+										"p_run_date": {
+											"value": "'@{pipeline().parameters.p_run_date}'",
+											"type": "Expression"
+										},
 										"p_validation_run_id": {
 											"value": "'@{pipeline().RunId}'",
 											"type": "Expression"

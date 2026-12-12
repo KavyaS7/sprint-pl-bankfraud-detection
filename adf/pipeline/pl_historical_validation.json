@@ -57,8 +57,8 @@
 				"defaultValue": "2026-11-01"
 			},
 			"p_skip_date": {
-				"type": "int",
-				"defaultValue": 15
+				"type": "string",
+				"defaultValue": "15"
 			},
 			"p_number_of_days": {
 				"type": "int",
