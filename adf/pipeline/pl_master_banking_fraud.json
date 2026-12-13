@@ -358,7 +358,7 @@
 									"direction": "Input"
 								},
 								{
-									"name": "error_name",
+									"name": "error_message",
 									"type": "String",
 									"value": {
 										"value": "@activity('Execute_Transaction_Ingestion').error.message",
@@ -443,7 +443,7 @@
 									"direction": "Input"
 								},
 								{
-									"name": "error_name",
+									"name": "error_messsage",
 									"type": "String",
 									"value": {
 										"value": "@activity('Execute_Transaction_Raw_Load').error.message",
@@ -528,7 +528,7 @@
 									"direction": "Input"
 								},
 								{
-									"name": "error_name",
+									"name": "error_message",
 									"type": "String",
 									"value": {
 										"value": "@activity('Execute_Data_Validation').error.message",
@@ -613,7 +613,7 @@
 									"direction": "Input"
 								},
 								{
-									"name": "error_name",
+									"name": "error_message",
 									"type": "String",
 									"value": {
 										"value": "@activity('Execute_Databricks_Processing').error.message",
@@ -698,7 +698,7 @@
 									"direction": "Input"
 								},
 								{
-									"name": "error_name",
+									"name": "error_message",
 									"type": "String",
 									"value": {
 										"value": "@activity('Execute_Gold_To_SQL').error.message",
@@ -783,7 +783,7 @@
 									"direction": "Input"
 								},
 								{
-									"name": "error_name",
+									"name": "error_message",
 									"type": "String",
 									"value": {
 										"value": "@activity('If_Load_Reference_Data').error.message",
