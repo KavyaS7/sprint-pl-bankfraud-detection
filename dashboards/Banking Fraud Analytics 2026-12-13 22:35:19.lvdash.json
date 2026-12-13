@@ -1,0 +1,1059 @@
+{
+  "datasets": [
+    {
+      "name": "93ccfeea",
+      "displayName": "overall_fraud_kpi",
+      "config": {
+        "version": "1.1",
+        "source": "banking_fraud.gold.overall_fraud_kpi",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dba9f390",
+      "displayName": "channel_fraud_summary",
+      "config": {
+        "version": "1.1",
+        "source": "banking_fraud.gold.channel_fraud_summary",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
+    },
+    {
+      "name": "56be18fa",
+      "displayName": "country_fraud_summary",
+      "config": {
+        "version": "1.1",
+        "source": "banking_fraud.gold.country_fraud_summary",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
+    },
+    {
+      "name": "05928a34",
+      "displayName": "customer_fraud_summary",
+      "config": {
+        "version": "1.1",
+        "source": "banking_fraud.gold.customer_fraud_summary",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fbfd334d",
+      "displayName": "daily_fraud_summary",
+      "config": {
+        "version": "1.1",
+        "source": "banking_fraud.gold.daily_fraud_summary",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
+    },
+    {
+      "name": "28840ac8",
+      "displayName": "fraud_transactions",
+      "config": {
+        "version": "1.1",
+        "source": "banking_fraud.gold.fraud_transactions",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
+    },
+    {
+      "name": "eb627d03",
+      "displayName": "merchant_fraud_summary",
+      "config": {
+        "version": "1.1",
+        "source": "banking_fraud.gold.merchant_fraud_summary",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
+    },
+    {
+      "name": "4ba43207",
+      "displayName": "fraud rate kpi",
+      "queryLines": [
+        "SELECT\r\n",
+        "    ROUND(\r\n",
+        "        SUM(suspicious_transactions) * 100.0 /\r\n",
+        "        NULLIF(SUM(total_transactions), 0),\r\n",
+        "        2\r\n",
+        "    ) AS fraud_rate\r\n",
+        "FROM banking_fraud.gold.overall_fraud_kpi;\r\n",
+        " "
+      ]
+    },
+    {
+      "name": "511c9f99",
+      "displayName": "transaction status dist",
+      "queryLines": [
+        "SELECT\r\n",
+        "    CASE\r\n",
+        "        WHEN fraud_flag = 1 THEN 'Suspicious'\r\n",
+        "        WHEN fraud_flag = 0 THEN 'Normal'\r\n",
+        "        ELSE 'Unknown'\r\n",
+        "    END AS fraud_status,\r\n",
+        "    COUNT(*) AS transaction_count\r\n",
+        "FROM banking_fraud.gold.fraud_transactions\r\n",
+        "GROUP BY fraud_flag;"
+      ]
+    },
+    {
+      "name": "e12860b3",
+      "displayName": "top 10 suspicious merchants",
+      "queryLines": [
+        "SELECT\r\n",
+        "    merchant_id,\r\n",
+        "    SUM(total_transactions) AS total_transactions,\r\n",
+        "    SUM(suspicious_transactions) AS suspicious_transactions,\r\n",
+        "    ROUND(\r\n",
+        "        SUM(suspicious_transactions) * 100.0 /\r\n",
+        "        NULLIF(SUM(total_transactions), 0), 2\r\n",
+        "    ) AS fraud_rate\r\n",
+        "FROM banking_fraud.gold.merchant_fraud_summary\r\n",
+        "GROUP BY merchant_id\r\n",
+        "HAVING SUM(suspicious_transactions) > 0\r\n",
+        "ORDER BY suspicious_transactions DESC, merchant_id\r\n",
+        "LIMIT 10;"
+      ]
+    },
+    {
+      "name": "eba28af1",
+      "displayName": "customer fraud details",
+      "queryLines": [
+        "SELECT\r\n",
+        "    customer_id,\r\n",
+        "    SUM(total_transactions) AS total_transactions,\r\n",
+        "    SUM(suspicious_transactions) AS suspicious_transactions,\r\n",
+        "    SUM(total_transactions) -\r\n",
+        "        SUM(suspicious_transactions) AS normal_transactions,\r\n",
+        "    ROUND(\r\n",
+        "        SUM(suspicious_transactions) * 100.0 /\r\n",
+        "        NULLIF(SUM(total_transactions), 0), 2\r\n",
+        "    ) AS fraud_rate\r\n",
+        "FROM banking_fraud.gold.customer_fraud_summary\r\n",
+        "GROUP BY customer_id\r\n",
+        "ORDER BY suspicious_transactions DESC, customer_id;"
+      ]
+    },
+    {
+      "name": "a9a8c860",
+      "displayName": "fraud transaction details",
+      "queryLines": [
+        "SELECT\r\n",
+        "    transaction_id,\r\n",
+        "    transaction_date,\r\n",
+        "    customer_id,\r\n",
+        "    merchant_id,\r\n",
+        "    merchant_category,\r\n",
+        "    country_code,\r\n",
+        "    channel,\r\n",
+        "    amount_inr,\r\n",
+        "    fraud_flag,\r\n",
+        "    CASE\r\n",
+        "        WHEN fraud_flag = 1 THEN 'Suspicious'\r\n",
+        "        ELSE 'Normal'\r\n",
+        "    END AS fraud_status\r\n",
+        "FROM banking_fraud.gold.fraud_transactions;"
+      ]
+    },
+    {
+      "name": "1d5a01bc",
+      "displayName": "Fraud Transaction Counts By Flag Summary",
+      "queryLines": [
+        "SELECT\r\n",
+        "    fraud_flag,\r\n",
+        "    COUNT(*) AS transaction_count\r\n",
+        "FROM banking_fraud.gold.fraud_transactions\r\n",
+        "GROUP BY fraud_flag;"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "a1d2042c",
+      "displayName": "banking Fraud analytics dashboard",
+      "layout": [
+        {
+          "widget": {
+            "name": "total-transactions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "93ccfeea",
+                  "fields": [
+                    {
+                      "name": "sum(total_transactions)",
+                      "expression": "SUM(`total_transactions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-weight: 700;font-size: 14px;\">Total transactions</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_transactions)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "light": "#3E3B3B"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "suspicious-transactions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "93ccfeea",
+                  "fields": [
+                    {
+                      "name": "sum(suspicious_transactions)",
+                      "expression": "SUM(`suspicious_transactions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:left;display:block;\"><span style=\"font-weight: 700;font-size: 14px;\">Suspicious Transactions</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(suspicious_transactions)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "light": "#676363"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "fraud-rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "4ba43207",
+                  "fields": [
+                    {
+                      "name": "sum(fraud_rate)",
+                      "expression": "SUM(`fraud_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\"><span style=\"font-weight: 700;font-size: 14px;\">Fraud Rate (%)</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(fraud_rate)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "light": "#756E6E"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "total-transaction-amount-inr",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "93ccfeea",
+                  "fields": [
+                    {
+                      "name": "sum(suspicious_amount_inr)",
+                      "expression": "SUM(`suspicious_amount_inr`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-size:14px;font-weight:700\">Suspicious Amount (INR)</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(suspicious_amount_inr)",
+                  "style": {
+                    "rules": [
+                      {
+                        "condition": {
+                          "operator": ">="
+                        },
+                        "foreground": "#00A972"
+                      }
+                    ]
+                  },
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    },
+                    "significantFigures": {
+                      "type": "all"
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "light": "#757070"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "daily-fraud-trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fbfd334d",
+                  "fields": [
+                    {
+                      "name": "daily(transaction_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `transaction_date`)"
+                    },
+                    {
+                      "name": "sum(suspicious_transactions)",
+                      "expression": "SUM(`suspicious_transactions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\"><span style=\"font-weight: 700;font-size: 14px;\">Daily Fraud Trend</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(transaction_date)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(suspicious_transactions)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "light": "#615959"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "normal-vs-suspicious-transactions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "511c9f99",
+                  "fields": [
+                    {
+                      "name": "sum(transaction_count)",
+                      "expression": "SUM(`transaction_count`)"
+                    },
+                    {
+                      "name": "fraud_status",
+                      "expression": "`fraud_status`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\"><span style=\"font-size: 14px;font-weight: 700;\">Normal vs Suspicious Transactions</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "sum(transaction_count)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "fraud_status",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Normal",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 3
+                        }
+                      },
+                      {
+                        "value": "Suspicious",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 6
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "light": "#9C9393"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "country-wise-fraud-analysis",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "56be18fa",
+                  "fields": [
+                    {
+                      "name": "sum(suspicious_transactions)",
+                      "expression": "SUM(`suspicious_transactions`)"
+                    },
+                    {
+                      "name": "country_code",
+                      "expression": "`country_code`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\"><span style=\"font-size: 14px;font-weight: 700;\">Country wise Fraud Analysis</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(suspicious_transactions)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "country_code",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "light": "#635D5D"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "top-10-suspicious-merchants",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "e12860b3",
+                  "fields": [
+                    {
+                      "name": "sum(suspicious_transactions)",
+                      "expression": "SUM(`suspicious_transactions`)"
+                    },
+                    {
+                      "name": "merchant_id",
+                      "expression": "`merchant_id`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\"><span style=\"font-size: 14px;font-weight: 700;\">Top 10 suspicious merchants</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 1
+                  }
+                ]
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(suspicious_transactions)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "merchant_id",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "light": "#777272"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "030d5ca5",
+            "queries": [
+              {
+                "name": "dashboards/01f1f717607a116cbdd631f930cc0341/datasets/01f1f720192f1912b14a37f5a03b380b_transaction_date",
+                "query": {
+                  "datasetName": "a9a8c860",
+                  "fields": [
+                    {
+                      "name": "transaction_date",
+                      "expression": "`transaction_date`"
+                    },
+                    {
+                      "name": "transaction_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "transaction_date",
+                    "queryName": "dashboards/01f1f717607a116cbdd631f930cc0341/datasets/01f1f720192f1912b14a37f5a03b380b_transaction_date"
+                  }
+                ]
+              }
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "light": "#6B6464"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 4,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "7d4def78",
+            "queries": [
+              {
+                "name": "dashboards/01f1f717607a116cbdd631f930cc0341/datasets/01f1f720192f1912b14a37f5a03b380b_country_code",
+                "query": {
+                  "datasetName": "a9a8c860",
+                  "fields": [
+                    {
+                      "name": "country_code",
+                      "expression": "`country_code`"
+                    },
+                    {
+                      "name": "country_code_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "country_code",
+                    "queryName": "dashboards/01f1f717607a116cbdd631f930cc0341/datasets/01f1f720192f1912b14a37f5a03b380b_country_code"
+                  }
+                ]
+              }
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "light": "#827C7C"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 4,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "f2cd5c72",
+            "queries": [
+              {
+                "name": "dashboards/01f1f717607a116cbdd631f930cc0341/datasets/01f1f720192f1912b14a37f5a03b380b_channel",
+                "query": {
+                  "datasetName": "a9a8c860",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "channel_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "channel",
+                    "queryName": "dashboards/01f1f717607a116cbdd631f930cc0341/datasets/01f1f720192f1912b14a37f5a03b380b_channel"
+                  }
+                ]
+              }
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "light": "#7F7979"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 4,
+            "height": 1
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "f_channel",
+            "queries": [
+              {
+                "name": "dashboards/01f1f717607a116cbdd631f930cc0341/datasets/01f1f717ee2a149da3a7a218c14798c7_channel",
+                "query": {
+                  "datasetName": "28840ac8",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "channel_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Channel"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "channel",
+                    "queryName": "dashboards/01f1f717607a116cbdd631f930cc0341/datasets/01f1f717ee2a149da3a7a218c14798c7_channel"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "f_risk",
+            "queries": [
+              {
+                "name": "dashboards/01f1f717607a116cbdd631f930cc0341/datasets/01f1f717ee2a149da3a7a218c14798c7_risk_level",
+                "query": {
+                  "datasetName": "28840ac8",
+                  "fields": [
+                    {
+                      "name": "risk_level",
+                      "expression": "`risk_level`"
+                    },
+                    {
+                      "name": "risk_level_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Risk Level"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "risk_level",
+                    "queryName": "dashboards/01f1f717607a116cbdd631f930cc0341/datasets/01f1f717ee2a149da3a7a218c14798c7_risk_level"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "f_date",
+            "queries": [
+              {
+                "name": "dashboards/01f1f717607a116cbdd631f930cc0341/datasets/01f1f717edea1b75a49622bb4add27ea_transaction_date",
+                "query": {
+                  "datasetName": "fbfd334d",
+                  "fields": [
+                    {
+                      "name": "transaction_date",
+                      "expression": "`transaction_date`"
+                    },
+                    {
+                      "name": "transaction_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Transaction Date"
+              },
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "transaction_date",
+                    "queryName": "dashboards/01f1f717607a116cbdd631f930cc0341/datasets/01f1f717edea1b75a49622bb4add27ea_transaction_date"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 1,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
