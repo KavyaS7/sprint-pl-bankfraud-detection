@@ -1,0 +1,40 @@
+{
+	"name": "pl_databricks_processing",
+	"properties": {
+		"activities": [
+			{
+				"name": "execute_databricks_master",
+				"type": "DatabricksNotebook",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"notebookPath": "/Users/thatha-bhagavathi.vyshnavi@capgemini.com/sprint-pl-bankfraud-detection/Databricks/notebooks/09_master_processing",
+					"baseParameters": {
+						"p_run_date": {
+							"value": "@pipeline().parameters.p_run_date",
+							"type": "Expression"
+						}
+					}
+				},
+				"linkedServiceName": {
+					"referenceName": "ls_azure_databricks",
+					"type": "LinkedServiceReference"
+				}
+			}
+		],
+		"parameters": {
+			"p_run_date": {
+				"type": "string",
+				"defaultValue": "2026-11-16"
+			}
+		},
+		"annotations": []
+	}
+}
