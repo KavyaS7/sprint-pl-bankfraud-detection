@@ -17,7 +17,14 @@
 						{
 							"name": "Copy_Gold_To_SQL",
 							"type": "Copy",
-							"dependsOn": [],
+							"dependsOn": [
+								{
+									"activity": "Check_CSV_File",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
 							"policy": {
 								"timeout": "0.12:00:00",
 								"retry": 0,
@@ -32,8 +39,6 @@
 									"storeSettings": {
 										"type": "AzureBlobFSReadSettings",
 										"recursive": false,
-										"wildcardFolderPath": "@concat('exports/',item().source)",
-										"wildcardFileName": "part-*.csv  ",
 										"enablePartitionDiscovery": false
 									},
 									"formatSettings": {
@@ -48,6 +53,7 @@
 									"disableMetricsCollection": false
 								},
 								"enableStaging": false,
+								"validateDataConsistency": true,
 								"translator": {
 									"type": "TabularTranslator",
 									"typeConversion": true,
@@ -63,11 +69,11 @@
 									"type": "DatasetReference",
 									"parameters": {
 										"p_container": "gold",
-										"p_directory": "@concat('exports/',item().source)",
-										"p_filename": {
-											"value": "@string('')",
+										"p_directory": {
+											"value": "@concat('exports/',item().source)",
 											"type": "Expression"
-										}
+										},
+										"p_filename": "@first(activity('Filter_CSV_Files').output.value).name"
 									}
 								}
 							],
@@ -84,6 +90,97 @@
 									}
 								}
 							]
+						},
+						{
+							"name": "Get_Gold_Files",
+							"type": "GetMetadata",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"dataset": {
+									"referenceName": "ds_adls_csv",
+									"type": "DatasetReference",
+									"parameters": {
+										"p_container": "gold",
+										"p_directory": "@concat('exports/',item().source)  ",
+										"p_filename": {
+											"value": "@string('')",
+											"type": "Expression"
+										}
+									}
+								},
+								"fieldList": [
+									"childItems"
+								],
+								"storeSettings": {
+									"type": "AzureBlobFSReadSettings",
+									"enablePartitionDiscovery": false
+								},
+								"formatSettings": {
+									"type": "DelimitedTextReadSettings"
+								}
+							}
+						},
+						{
+							"name": "Filter_CSV_Files",
+							"type": "Filter",
+							"dependsOn": [
+								{
+									"activity": "Get_Gold_Files",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"userProperties": [],
+							"typeProperties": {
+								"items": {
+									"value": "@activity('Get_Gold_Files').output.childItems",
+									"type": "Expression"
+								},
+								"condition": {
+									"value": "@and(     equals(item().type,'File'),     and(         startsWith(item().name,'part-'),         endsWith(item().name,'.csv')     ) )",
+									"type": "Expression"
+								}
+							}
+						},
+						{
+							"name": "Check_CSV_File",
+							"type": "IfCondition",
+							"dependsOn": [
+								{
+									"activity": "Filter_CSV_Files",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"userProperties": [],
+							"typeProperties": {
+								"expression": {
+									"value": "@equals(\n    length(activity('Filter_CSV_Files').output.value),\n    1\n)",
+									"type": "Expression"
+								},
+								"ifFalseActivities": [
+									{
+										"name": "Fail_Invalid_Gold_Export",
+										"type": "Fail",
+										"dependsOn": [],
+										"userProperties": [],
+										"typeProperties": {
+											"message": "Expected exactly one gold csv file",
+											"errorCode": "GOLD001"
+										}
+									}
+								]
+							}
 						}
 					]
 				}
