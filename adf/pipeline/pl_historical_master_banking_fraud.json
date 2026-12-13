@@ -1,0 +1,115 @@
+{
+	"name": "pl_historical_master_banking_fraud",
+	"properties": {
+		"activities": [
+			{
+				"name": "ForEach_Date",
+				"type": "ForEach",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@range(0,pipeline().parameters.p_number_of_days)",
+						"type": "Expression"
+					},
+					"isSequential": true,
+					"activities": [
+						{
+							"name": "Lookup_Processing_Status",
+							"type": "Lookup",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "AzureSqlSource",
+									"sqlReaderQuery": {
+										"value": "SELECT COUNT(*) AS successful_runs\nFROM audit.MasterPipelineLog\nWHERE processing_date = '@{formatDateTime(addDays(pipeline().parameters.p_start_date,item()),'yyyy-MM-dd')}'\nAND pipeline_status = 'SUCCESS';",
+										"type": "Expression"
+									},
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"dataset": {
+									"referenceName": "ds_azure_sql_dynamic",
+									"type": "DatasetReference",
+									"parameters": {
+										"p_schema": "audit",
+										"p_table": "MasterPipelineLog"
+									}
+								}
+							}
+						},
+						{
+							"name": "If_Date_Not_Processed",
+							"type": "IfCondition",
+							"dependsOn": [
+								{
+									"activity": "Lookup_Processing_Status",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"userProperties": [],
+							"typeProperties": {
+								"expression": {
+									"value": "@equals(int(activity('Lookup_Processing_Status').output.firstRow.successful_runs),0)",
+									"type": "Expression"
+								},
+								"ifTrueActivities": [
+									{
+										"name": "Execute_Master_Pipeline",
+										"type": "ExecutePipeline",
+										"dependsOn": [],
+										"policy": {
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"pipeline": {
+												"referenceName": "pl_master_banking_fraud",
+												"type": "PipelineReference"
+											},
+											"waitOnCompletion": true,
+											"parameters": {
+												"p_run_date": "@formatDateTime(addDays(pipeline().parameters.p_start_date,item()),'yyyy-MM-dd')",
+												"p_load_reference": "@and(pipeline().parameters.p_load_reference,equals(item(),0))",
+												"p_export_tables": {
+													"value": "@json('\n[{\"source\":\"customer_fraud_summary\",\"target\":\"CustomerFraudSummary\"},{\"source\":\"daily_fraud_summary\",\"target\":\"DailyFraudSummary\"},{\"source\":\"country_fraud_summary\",\"target\":\"CountryFraudSummary\"},{\"source\":\"channel_fraud_summary\",\"target\":\"ChannelFraudSummary\"},{\"source\":\"merchant_fraud_summary\",\"target\":\"MerchantFraudSummary\"},{\"source\":\"overall_fraud_kpi\",\"target\":\"OverallFraudKPI\"}]')",
+													"type": "Expression"
+												}
+											}
+										}
+									}
+								]
+							}
+						}
+					]
+				}
+			}
+		],
+		"concurrency": 1,
+		"parameters": {
+			"p_start_date": {
+				"type": "string",
+				"defaultValue": "2026-11-01"
+			},
+			"p_number_of_days": {
+				"type": "int",
+				"defaultValue": 30
+			},
+			"p_load_reference": {
+				"type": "bool",
+				"defaultValue": false
+			}
+		},
+		"annotations": []
+	}
+}
