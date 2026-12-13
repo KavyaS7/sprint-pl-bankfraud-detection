@@ -1,0 +1,77 @@
+{
+	"name": "pl_master_banking_fraud",
+	"properties": {
+		"activities": [
+			{
+				"name": "If_Load_Reference_Data",
+				"type": "IfCondition",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"expression": {
+						"value": "@pipeline().parameters.p_load_reference\n ",
+						"type": "Expression"
+					},
+					"ifTrueActivities": [
+						{
+							"name": "Execute_Reference_config_Ingestion",
+							"type": "ExecutePipeline",
+							"dependsOn": [],
+							"policy": {
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"pipeline": {
+									"referenceName": "pl_ingest_reference_config",
+									"type": "PipelineReference"
+								},
+								"waitOnCompletion": true
+							}
+						},
+						{
+							"name": "Execute_Reference_Raw_Load",
+							"type": "ExecutePipeline",
+							"dependsOn": [
+								{
+									"activity": "Execute_Reference_config_Ingestion",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"pipeline": {
+									"referenceName": "pl_bronze_to_raw_reference",
+									"type": "PipelineReference"
+								},
+								"waitOnCompletion": true,
+								"parameters": {
+									"p_run_date": {
+										"value": "@pipeline().parameters.p_run_date",
+										"type": "Expression"
+									}
+								}
+							}
+						}
+					]
+				}
+			}
+		],
+		"parameters": {
+			"p_run_date": {
+				"type": "string",
+				"defaultValue": "2026-11-16"
+			},
+			"p_load_reference": {
+				"type": "bool",
+				"defaultValue": "True"
+			}
+		},
+		"annotations": []
+	}
+}
