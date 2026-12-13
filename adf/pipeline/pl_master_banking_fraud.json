@@ -264,6 +264,563 @@
 					],
 					"scriptBlockExecutionTimeout": "02:00:00"
 				}
+			},
+			{
+				"name": "Log_Pipeline_Success",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "Execute_Gold_To_SQL",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"parameters": [
+								{
+									"name": "run_id",
+									"type": "String",
+									"value": {
+										"value": "@pipeline().RunId",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								}
+							],
+							"type": "NonQuery",
+							"text": {
+								"value": "UPDATE audit.MasterPipelineLog\nSET\n    pipeline_status = 'SUCCESS',\n    end_time = SYSUTCDATETIME()\nWHERE pipeline_run_id = @run_id;",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "Log_Ingestion_Failure",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "Execute_Transaction_Ingestion",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"parameters": [
+								{
+									"name": "run_id",
+									"type": "String",
+									"value": {
+										"value": "@pipeline().RunId",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "activity_name",
+									"type": "String",
+									"value": {
+										"value": "Execute_Transaction_Ingestion",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "error_name",
+									"type": "String",
+									"value": {
+										"value": "@activity('Execute_Transaction_Ingestion').error.message",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								}
+							],
+							"type": "NonQuery",
+							"text": {
+								"value": "UPDATE audit.MasterPipelineLog\nSET\n    pipeline_status = 'FAILED',\n    end_time = SYSUTCDATETIME(),\n    failed_activity = @activity_name,\n    error_message = @error_message\nWHERE pipeline_run_id = @run_id;",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "Fail_Transaction_Ingestion",
+				"type": "Fail",
+				"dependsOn": [
+					{
+						"activity": "Log_Ingestion_Failure",
+						"dependencyConditions": [
+							"Completed"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"message": {
+						"value": "@concat('Transaction ingestion failed: ',activity('Execute_Transaction_Ingestion').error.message)",
+						"type": "Expression"
+					},
+					"errorCode": "MASTER001"
+				}
+			},
+			{
+				"name": "Log_Raw_Load_Failure",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "Execute_Transaction_Raw_Load",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"parameters": [
+								{
+									"name": "run_id",
+									"type": "String",
+									"value": {
+										"value": "@pipeline().RunId",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "activity_name",
+									"type": "String",
+									"value": {
+										"value": "Execute_Transaction_Raw_Load",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "error_name",
+									"type": "String",
+									"value": {
+										"value": "@activity('Execute_Transaction_Raw_Load').error.message",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								}
+							],
+							"type": "NonQuery",
+							"text": {
+								"value": "UPDATE audit.MasterPipelineLog\nSET\n    pipeline_status = 'FAILED',\n    end_time = SYSUTCDATETIME(),\n    failed_activity = @activity_name,\n    error_message = @error_message\nWHERE pipeline_run_id = @run_id;",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "Fail_Transaction_Raw_Load",
+				"type": "Fail",
+				"dependsOn": [
+					{
+						"activity": "Log_Raw_Load_Failure",
+						"dependencyConditions": [
+							"Completed"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"message": {
+						"value": "@concat('Execute_Transaction_Raw_Load failed: ',activity('Execute_Transaction_Raw_Load').error.message)",
+						"type": "Expression"
+					},
+					"errorCode": "MASTER003"
+				}
+			},
+			{
+				"name": "Log_Validation_Failure",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "Execute_Data_Validation",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"parameters": [
+								{
+									"name": "run_id",
+									"type": "String",
+									"value": {
+										"value": "@pipeline().RunId",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "activity_name",
+									"type": "String",
+									"value": {
+										"value": "Execute_Data_Validation",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "error_name",
+									"type": "String",
+									"value": {
+										"value": "@activity('Execute_Data_Validation').error.message",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								}
+							],
+							"type": "NonQuery",
+							"text": {
+								"value": "UPDATE audit.MasterPipelineLog\nSET\n    pipeline_status = 'FAILED',\n    end_time = SYSUTCDATETIME(),\n    failed_activity = @activity_name,\n    error_message = @error_message\nWHERE pipeline_run_id = @run_id;",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "Fail_Data_Validation",
+				"type": "Fail",
+				"dependsOn": [
+					{
+						"activity": "Log_Validation_Failure",
+						"dependencyConditions": [
+							"Completed"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"message": {
+						"value": "@concat('Execute_Data_Validation failed: ',activity('Execute_Data_Validation').error.message)",
+						"type": "Expression"
+					},
+					"errorCode": "MASTER004"
+				}
+			},
+			{
+				"name": "Log_Databricks_Failure",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "Execute_Databricks_Processing",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"parameters": [
+								{
+									"name": "run_id",
+									"type": "String",
+									"value": {
+										"value": "@pipeline().RunId",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "activity_name",
+									"type": "String",
+									"value": {
+										"value": "Execute_Databricks_Processing",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "error_name",
+									"type": "String",
+									"value": {
+										"value": "@activity('Execute_Databricks_Processing').error.message",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								}
+							],
+							"type": "NonQuery",
+							"text": {
+								"value": "UPDATE audit.MasterPipelineLog\nSET\n    pipeline_status = 'FAILED',\n    end_time = SYSUTCDATETIME(),\n    failed_activity = @activity_name,\n    error_message = @error_message\nWHERE pipeline_run_id = @run_id;",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "Fail_Databricks_Processing",
+				"type": "Fail",
+				"dependsOn": [
+					{
+						"activity": "Log_Databricks_Failure",
+						"dependencyConditions": [
+							"Completed"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"message": {
+						"value": "@concat('Execute_Databricks_Processing failed: ',activity('Execute_Databricks_Processing').error.message)",
+						"type": "Expression"
+					},
+					"errorCode": "MASTER005"
+				}
+			},
+			{
+				"name": "Log_Gold_Load_Failure",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "Execute_Gold_To_SQL",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"parameters": [
+								{
+									"name": "run_id",
+									"type": "String",
+									"value": {
+										"value": "@pipeline().RunId",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "activity_name",
+									"type": "String",
+									"value": {
+										"value": "Execute_Gold_To_SQL",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "error_name",
+									"type": "String",
+									"value": {
+										"value": "@activity('Execute_Gold_To_SQL').error.message",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								}
+							],
+							"type": "NonQuery",
+							"text": {
+								"value": "UPDATE audit.MasterPipelineLog\nSET\n    pipeline_status = 'FAILED',\n    end_time = SYSUTCDATETIME(),\n    failed_activity = @activity_name,\n    error_message = @error_message\nWHERE pipeline_run_id = @run_id;",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "Fail_Gold_Load",
+				"type": "Fail",
+				"dependsOn": [
+					{
+						"activity": "Log_Gold_Load_Failure",
+						"dependencyConditions": [
+							"Completed"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"message": {
+						"value": "@concat('Execute_Gold_To_SQL failed: ',activity('Execute_Gold_To_SQL').error.message)",
+						"type": "Expression"
+					},
+					"errorCode": "MASTER006"
+				}
+			},
+			{
+				"name": "Log_Reference_Failure",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "If_Load_Reference_Data",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"parameters": [
+								{
+									"name": "run_id",
+									"type": "String",
+									"value": {
+										"value": "@pipeline().RunId",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "activity_name",
+									"type": "String",
+									"value": {
+										"value": "If_Load_Reference_Data",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "error_name",
+									"type": "String",
+									"value": {
+										"value": "@activity('If_Load_Reference_Data').error.message",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								}
+							],
+							"type": "NonQuery",
+							"text": {
+								"value": "UPDATE audit.MasterPipelineLog\nSET\n    pipeline_status = 'FAILED',\n    end_time = SYSUTCDATETIME(),\n    failed_activity = @activity_name,\n    error_message = @error_message\nWHERE pipeline_run_id = @run_id;",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "Fail_Reference_Load",
+				"type": "Fail",
+				"dependsOn": [
+					{
+						"activity": "Log_Reference_Failure",
+						"dependencyConditions": [
+							"Completed"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"message": {
+						"value": "@concat('If_Load_Reference_Data failed: ',activity('If_Load_Reference_Data').error.message)",
+						"type": "Expression"
+					},
+					"errorCode": "MASTER002"
+				}
 			}
 		],
 		"concurrency": 1,
