@@ -5,7 +5,14 @@
 			{
 				"name": "If_Load_Reference_Data",
 				"type": "IfCondition",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "Log_pipeline_Start",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"userProperties": [],
 				"typeProperties": {
 					"expression": {
@@ -199,8 +206,67 @@
 					},
 					"waitOnCompletion": true
 				}
+			},
+			{
+				"name": "Log_pipeline_Start",
+				"type": "Script",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_azure_sql",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"parameters": [
+								{
+									"name": "run_id",
+									"type": "String",
+									"value": {
+										"value": "@pipeline().RunId",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "pipeline_name",
+									"type": "String",
+									"value": {
+										"value": "@pipeline().Pipeline",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								},
+								{
+									"name": "run_date",
+									"type": "String",
+									"value": {
+										"value": "@pipeline().parameters.p_run_date",
+										"type": "Expression"
+									},
+									"direction": "Input"
+								}
+							],
+							"type": "NonQuery",
+							"text": {
+								"value": "INSERT INTO audit.MasterPipelineLog\n(\n    pipeline_run_id,\n    pipeline_name,\n    processing_date,\n    pipeline_status\n)\nVALUES\n(\n    @run_id,\n    @pipeline_name,\n    @run_date,\n    'RUNNING'\n);",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
 			}
 		],
+		"concurrency": 1,
 		"parameters": {
 			"p_run_date": {
 				"type": "string",
