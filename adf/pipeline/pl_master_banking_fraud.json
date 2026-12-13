@@ -69,7 +69,7 @@
 			},
 			"p_load_reference": {
 				"type": "bool",
-				"defaultValue": "True"
+				"defaultValue": true
 			}
 		},
 		"annotations": []
